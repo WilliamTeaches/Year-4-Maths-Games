@@ -71,6 +71,9 @@ body.sb .cur { line-height: 2.2; }
 .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
 .opt { border: 3px solid var(--line); background: #fff; border-radius: 18px; padding: 16px 12px; font-size: 26px; min-height: 76px; }
 .opt.ok { border-color: var(--ok); background: var(--ok-soft); } .opt.no { border-color: var(--warn); background: var(--warn-soft); }
+.waitBox { margin-top: 14px; text-align: center; font-size: 22px; color: #555; }
+.wtrack { height: 14px; border-radius: 7px; background: #e8e8e8; overflow: hidden; margin: 10px auto 0; max-width: 420px; }
+.wbar { height: 100%; width: 0; background: #7fb8e6; border-radius: 7px; }
 .feedback { margin-top: 16px; border-radius: 18px; padding: 14px 18px; font-size: 24px; text-align: center; }
 .feedback.ok { background: var(--ok-soft); color: #145c31; } .feedback.no { background: var(--warn-soft); color: #7a3a07; }
 .stuck { margin-top: 16px; background: var(--magenta-soft); border-radius: 18px; padding: 14px 18px; text-align: center; font-size: 23px; }
@@ -91,6 +94,17 @@ body.sb .gw { padding-bottom: 20px; }
 .mk.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); margin-left: -4.5px; bottom: 6px; }
 .mk.bar { height: 5px; border-radius: 3px; background: var(--ink); bottom: 8px; }
 .mk.arc { height: 12px; border: 3px solid var(--magenta); border-top: 0; border-radius: 0 0 14px 14px; bottom: -2px; }
+.w, .pw { cursor: pointer; }
+#meanCard { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20,10,20,.35); display: none; align-items: center; justify-content: center; z-index: 60; padding: 20px; }
+#meanCard.open { display: flex; }
+.meanBox { background: #fff; border-radius: 24px; padding: 22px 28px; max-width: 560px; width: 100%; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+.mPic { font-size: 64px; line-height: 1.15; }
+.mWord { font-size: 36px; font-weight: bold; margin: 4px 0 8px; }
+.mText { font-size: 26px; line-height: 1.6; margin: 0; }
+.mClose { font-size: 17px; color: var(--muted); margin: 14px 0 0; }
+.rtm .gw { padding-bottom: 20px; }
+.rtm { margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 30px; }
+.rtm button { font-size: 26px; border-radius: 14px; padding: 6px 14px; }
 #adults { position: fixed; inset: 0; background: rgba(20,10,20,.45); display: none; align-items: center; justify-content: center; z-index: 50; }
 #adults.open { display: flex; }
 #adults .card { width: min(560px, 92vw); font-size: 20px; }
@@ -109,12 +123,16 @@ body.sb .gw { padding-bottom: 20px; }
 </header>
 <main id="app"></main>
 
+<div id="meanCard"><div class="meanBox"><div class="mPic"></div><div class="mWord"></div><p class="mText"></p><p class="mClose">Tap anywhere to close</p></div></div>
+
 <div id="adults">
   <div class="card">
     <h2>Adults</h2>
     <p id="aQueue"></p>
     <div><button id="aSend" type="button">Send saved answers now</button><button id="aTest" type="button">Send a test row</button></div>
     <p>Passage for today: <select id="aPass"></select></p>
+    <p class="muted" id="aRead"></p>
+    <p><label><input type="checkbox" id="aNoWait"> Switch off the answers wait on this iPad today</label></p>
     <div><button id="aHome" type="button">Back to the names</button><button id="aClose" type="button">Close</button></div>
     <p class="muted" id="aMsg"></p>
   </div>
@@ -129,6 +147,10 @@ body.sb .gw { padding-bottom: 20px; }
    ===================================================================== */
 
 var FORM = {"url": "https://docs.google.com/forms/d/e/1FAIpQLSfNEDVi4GWvFMLLEtS4v3yEiwJ2FCp9cScTZs5tpBQ3qesIAw/formResponse", "fields": {"learner": "entry.1320799495", "session": "entry.1607565800", "passage": "entry.1522486681", "sentence": "entry.2072392593", "qtype": "entry.96304366", "first": "entry.1269369674", "answer": "entry.482270548", "tapped": "entry.196507964", "sound": "entry.1196539554", "seconds": "entry.1525439196", "time": "entry.1561020559"}};
+
+// Read to me: tapping a tricky word after answering reads it aloud (iPad speech, British voice).
+// Built but switched off until headphones are available: change false to true to turn it on for everyone.
+var READ_ALOUD = false;
 
 var LEARNERS = [
   { name: 'Rhino', code: 'RHI', first: 'Rhino', icon: '🦏',pic: '🐬' },
@@ -212,8 +234,8 @@ function gWord(ann, orig) {
   w._g = p; w._ls = chars.map(function (c) { var s = el('span', { class: 'gl', text: c }); w.appendChild(s); return s; });
   return w;
 }
-function drawMarks(root) {
-  var on = document.body.classList.contains('sb');
+function drawMarks(root, force) {
+  var on = force || document.body.classList.contains('sb');
   Array.prototype.forEach.call(root.querySelectorAll('.gw'), function (w) {
     Array.prototype.forEach.call(w.querySelectorAll('.mk'), function (m) { m.parentNode.removeChild(m); });
     if (!on || !w._g) return;
@@ -251,7 +273,7 @@ function listFor(l) { return l.sound ? ES_PASSAGES : PASSAGES; }
 
 /* ---------------- names ---------------- */
 function home() {
-  S = null; setHeader(); document.body.classList.remove('sb'); sbBtn.classList.remove('on');
+  closeMeaning(); S = null; setHeader(); document.body.classList.remove('sb'); sbBtn.classList.remove('on');
   screen(el('div', { class: 'card center' }, el('h2', { text: 'Tap your picture' }),
     el('div', { class: 'grid' }, LEARNERS.map(function (l) { return el('button', { class: 'nameTile', type: 'button', onclick: function () { enter(l); } }, iconNode(l, 'ic'), l.first); }))));
 }
@@ -263,7 +285,7 @@ function enter(l) {
 function saveResume() { sset('resume:' + S.learner.name, { date: todayStr(), idx: S.idx, set: S.set, si: S.si, session: S.session }); }
 function todaysIndex(l) {
   var list = listFor(l), today = todayStr(), ov = sget('override', null);
-  if (ov && ov.date === today && list[ov.i]) return ov.i;
+  if (ov && ov.date === today && ov.id) { for (var k = 0; k < list.length; k++) if (list[k].id === ov.id || list[k].id === 'ES-' + ov.id) return k; }
   for (var i = 0; i < list.length; i++) if (list[i].date === today) return i;
   // no passage for today (weekend or a later date): the latest one dated before today
   var best = 0;
@@ -280,15 +302,28 @@ function nextText(list, idx) {
 
 /* ---------------- reading a passage ---------------- */
 var SET_NAMES = { 1: 'Read and answer', 2: 'Think deeper', 3: 'Challenge' };
+// Answers wait (from 30 Nov 2026): the choices appear after a short read-first wait, so the text gets read.
+// Read and answer: 0.4 s a word in the sentence (4 to 8 s). Think deeper and Challenge: question 1 waits
+// 0.12 s a word in the whole text (6 to 10 s), later questions 4 s. Sessions with the wait have -W in the id.
+// Must match waitFor() on the review page. Not for sound learners. An adult can switch it off for the day.
+var WAIT_FROM = '2026-11-30';
+function waitOnNow(l) { return !l.sound && todayStr() >= WAIT_FROM && sget('nowait', '') !== todayStr(); }
+function waitSeconds(P, set, si) {
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function wc(t) { return String(t || '').split(/\s+/).filter(Boolean).length; }
+  if (set === 1) return clamp(Math.round(wc(P.s[si].t) * 0.4), 4, 8);
+  return si === 0 ? clamp(Math.round(wc(P.s.map(function (x) { return x.t; }).join(' ')) * 0.12), 6, 10) : 4;
+}
 var SET_ICONS = { 1: '📖', 2: '🤔', 3: '🏆' };
 function begin(l, idx, set, r) {
   set = set || 1;
   var P = listFor(l)[idx], extra = MORE[P.id] || [];
   if (set > 1 && !extra[set - 2]) set = 1;
-  var sid = l.code + '-R-' + todayStr().replace(/-/g, '') + '-' + new Date().toTimeString().slice(0, 5).replace(':', '') + '-' + Math.random().toString(36).slice(2, 5) + (set > 1 ? '-S' + set : '');
+  var sid = l.code + '-R-' + todayStr().replace(/-/g, '') + '-' + new Date().toTimeString().slice(0, 5).replace(':', '') + '-' + Math.random().toString(36).slice(2, 5) + (set > 1 ? '-S' + set : '') + (waitOnNow(l) ? '-W' : '');
   S = { learner: l, session: sid, P: P, idx: idx, si: 0, set: set, items: set === 1 ? P.s : extra[set - 2] };
   var on = sget('sb:' + l.name, !!l.sound); document.body.classList.toggle('sb', on); sbBtn.classList.toggle('on', on);
   if (r && r.set === set) { S.session = r.session; S.si = Math.min(r.si || 0, S.items.length); }
+  S.wait = /-W(-|$)/.test(S.session); S.tok = (S.tok || 0) + 1;
   saveResume();
   if (S.si >= S.items.length) finished(); else sentence();
 }
@@ -303,7 +338,7 @@ function wordSpans(line) {
       word = core; ann = WORD_G[core.toLowerCase()] || null;
       span = ann ? el('span', { class: 'w' }, lead, gWord(ann, core), trail) : el('span', { class: 'w' }, lead + core + trail);
     }
-    out.push({ node: span, norm: norm(word), word: word.replace(/[^A-Za-z']/g, ''), ann: ann });
+    out.push({ node: span, norm: norm(word), word: word.replace(/[^A-Za-z']/g, ''), disp: word, ann: ann });
   });
   return out;
 }
@@ -315,7 +350,20 @@ function sentence() {
   S.sbUsed = document.body.classList.contains('sb');
   var words = whole ? [].concat.apply([], P.s.map(function (x) { return wordSpans(x.t); })) : wordSpans(it.t);
   var cur = el('p', { class: whole ? 'cur whole' : 'cur' }); words.forEach(function (w, i) { if (i) cur.appendChild(document.createTextNode(' ')); cur.appendChild(w.node); });
-  var prev = el('p', { class: 'prev', text: P.s.slice(0, S.si).map(function (x) { return plainOf(x.t); }).join(' ') });
+  S.t0 = t0;
+  // Tap for meaning: any word opens its meaning card, until the word taps are needed for answering or tricky words.
+  // Not during a "tap the word" question, and not for the word being asked about in a vocabulary question.
+  var blk = blockedWords(it);
+  function meaningOK(n) { return !blk.all && blk.w.indexOf(n) < 0; }
+  var prev = el('p', { class: 'prev' });
+  P.s.slice(0, S.si).forEach(function (x) {
+    plainOf(x.t).split(' ').forEach(function (t) {
+      var core = t.replace(/^["“‘(]+|[.,!?;:”’")]+$/g, ''), sp = el('span', { class: 'pw', text: t });
+      sp.onclick = function () { if (meaningOK(norm(core))) openMeaning({ disp: core, norm: norm(core) }); };
+      prev.appendChild(sp); prev.appendChild(document.createTextNode(' '));
+    });
+  });
+  words.forEach(function (w) { w.node.onclick = function () { if (meaningOK(w.norm)) openMeaning(w); }; });
   var textCard = el('div', { class: 'card textCard' },
     el('div', { class: 'setTag', text: SET_ICONS[S.set] + ' ' + SET_NAMES[S.set] }),
     el('div', { class: 'title', text: (P.bonus ? '🌟 ' : '') + P.title }),
@@ -337,21 +385,23 @@ function sentence() {
   }
   function stuckStep() {
     var count = el('b', { text: '' });
+    var rtm = READ_ALOUD ? el('div', { class: 'rtm' }) : null;
     words.forEach(function (w) {
       w.node.classList.add('tap');
       w.node.onclick = function () {
-        var i = tapped.indexOf(w); if (i >= 0) { tapped.splice(i, 1); w.node.classList.remove('tp'); } else { tapped.push(w); w.node.classList.add('tp'); }
+        var i = tapped.indexOf(w); if (i >= 0) { tapped.splice(i, 1); w.node.classList.remove('tp'); } else { tapped.push(w); w.node.classList.add('tp'); if (rtm) readToMe(w, rtm); }
         count.textContent = tapped.length ? ' (' + tapped.length + ' tapped)' : '';
       };
     });
     var last = S.si === S.items.length - 1;
-    fb.appendChild(el('div', { class: 'stuck' }, '✋ Were any words tricky to read? Tap them in the ' + where + '.', count));
+    fb.appendChild(el('div', { class: 'stuck' }, '✋ Were any words tricky to read? Tap them in the ' + where + '.' + (rtm ? ' You will hear each word you tap.' : ''), count));
+    if (rtm) fb.appendChild(rtm);
     var nb = el('div', { class: 'next' }, el('button', { class: 'big', type: 'button', onclick: function () { save(); } }, last ? 'Finish' : (whole ? 'Next question' : 'Next sentence')));
     fb.appendChild(nb);
     setTimeout(function () { try { nb.scrollIntoView({ behavior: 'smooth', block: 'end' }); } catch (e) {} }, 150);
   }
   function save() {
-    var tw = tapped.map(function (w) { return w.ann ? w.word + '|' + w.ann.toLowerCase().replace(/[^a-z_\-']/g, '') : w.word; }).join('; ');
+    var tw = tapped.map(function (w) { return (w.ann ? w.word + '|' + w.ann.toLowerCase().replace(/[^a-z_\-']/g, '') : w.word + (w.heard ? '|' : '')) + (w.heard ? '|read to me' : ''); }).join('; ');
     queue({ learner: S.learner.name, session: S.session, passage: P.id + (S.set > 1 ? ' ' + SET_NAMES[S.set] : ''), sentence: S.si + 1, qtype: it.type, first: first ? 'Correct' : 'Incorrect',
       answer: answerText, tapped: tw, sound: S.sbUsed ? 'on' : 'off',
       seconds: Math.round((Date.now() - t0) / 1000), time: new Date().toISOString() });
@@ -359,9 +409,11 @@ function sentence() {
     if (S.si < S.items.length) { sentence(); window.scrollTo(0, 0); } else finished();
   }
   qCard.appendChild(el('p', { class: 'q', text: it.q }));
+  var ans = el('div');
+  function showAnswers() {
   if (it.tap) {
     var taps = it.tap.map(norm);
-    qCard.appendChild(el('p', { class: 'hint', text: '👆 Tap the word in the ' + where + '.' }));
+    ans.appendChild(el('p', { class: 'hint', text: '👆 Tap the word in the ' + where + '.' }));
     words.forEach(function (w) {
       w.node.classList.add('tap');
       w.node.onclick = function () {
@@ -390,8 +442,8 @@ function sentence() {
       };
       return b;
     });
-    qCard.appendChild(el('p', { class: 'hint', text: '👆 Tap them in order: first, next, last. Tap again to undo.' }));
-    qCard.appendChild(el('div', { class: 'ordList' }, cards));
+    ans.appendChild(el('p', { class: 'hint', text: '👆 Tap them in order: first, next, last. Tap again to undo.' }));
+    ans.appendChild(el('div', { class: 'ordList' }, cards));
   } else {
     var keep = it.o.length === 2; // true/false and yes/no stay in order
     var correct = it.o[it.a || 0];
@@ -407,9 +459,19 @@ function sentence() {
       return b;
     });
     var box = el('div', { class: 'opts' }, opts);
-    qCard.appendChild(box);
+    ans.appendChild(box);
   }
+  }
+  qCard.appendChild(ans);
   qCard.appendChild(fb);
+  if (S.wait) {
+    var secs = waitSeconds(P, S.set, S.si), tok = S.tok = (S.tok || 0) + 1;
+    var bar = el('div', { class: 'wbar' }), box = el('div', { class: 'waitBox' }, el('p', { text: '📖 Read it first. The answers will appear soon.' }), el('div', { class: 'wtrack' }, bar));
+    ans.appendChild(box);
+    bar.style.transition = 'width ' + secs + 's linear';
+    requestAnimationFrame(function () { requestAnimationFrame(function () { bar.style.width = '100%'; }); });
+    setTimeout(function () { if (!S || S.tok !== tok) return; ans.innerHTML = ''; showAnswers(); drawMarks(app); }, secs * 1000);
+  } else showAnswers();
   screen(whole ? el('div', { class: 'split' }, textCard, qCard) : [textCard, qCard]);
 }
 function finished() {
@@ -421,7 +483,8 @@ function finished() {
   function setBtn(n) { return el('button', { class: 'big', type: 'button', onclick: function () { begin(l, idx, n); } }, SET_ICONS[n] + ' ' + SET_NAMES[n]); }
   var textBtn = other >= 0 ? el('button', { class: 'big', type: 'button', onclick: function () { begin(l, other, 1); } }, '📚 Read another text') : null;
   var btns = [], msg = null;
-  if (set === 1 && sets[0]) { btns.push(setBtn(2)); msg = 'There are more questions about the same text.'; }
+  if (set === 1 && sets[0]) { btns.push(setBtn(2)); msg = l.sound ? 'There are more questions about the same text.' : 'Next: Think deeper on the same text.'; }
+  else if (set === 2 && sets[1] && !l.sound) { btns.push(setBtn(3)); msg = 'Now the Challenge on this text.'; }
   else if (set === 2 && sets[1]) { btns.push(setBtn(3)); if (textBtn) { btns.push(textBtn); msg = 'Choose: the Challenge on this text, or a new text.'; } else msg = 'There are harder questions about the same text.'; }
   else if (textBtn) btns.push(textBtn);
   else msg = "You have read every text for today. Amazing reading! Tell an adult you have finished.";
@@ -515,6 +578,42 @@ var PASSAGES = [
     { t: 'The queen was dressed in a magnificent gown sewn with pearls.', type: 'Vocabulary', q: "What does 'magnificent' mean?", o: ['very grand and beautiful', 'old and torn', 'small and plain'], ev: ['magnificent'] },
     { t: 'A boy stepped forward and gave a speech to welcome her to the city.', type: 'Retrieval', q: 'Who gave a speech?', o: ['a boy', 'the queen', 'a soldier'], ev: ['boy'] },
     { t: 'Elizabeth smiled and thanked the people of Bristol for their kind welcome.', type: 'Inference', q: 'How did the queen feel about her welcome?', o: ['pleased', 'angry', 'bored'], ev: ['smiled', 'thanked'], why: 'She smiled and said thank you, so she was pleased.' }
+  ] },
+  // ---- 30 Nov to 4 Dec main texts ----
+  { id: "MON-6", title: "Henry's six wives", date: "2026-11-30", s: [
+    {"t": "Henry VIII is famous for getting married six times, which is more than any other English king.", "type": "Retrieval", "q": "How many times did Henry get married?", "o": ["six times", "two times", "ten times"], "ev": ["six", "times"]},
+    {"t": "His first wife was Catherine of Aragon, a princess who came to England from Spain.", "type": "Retrieval", "q": "Which country did Catherine of Aragon come from?", "o": ["Spain", "France", "Scotland"], "ev": ["spain"]},
+    {"t": "Henry longed for a son to be king after him, so he kept hoping for a baby boy.", "type": "Vocabulary", "q": "What does 'longed for' mean?", "o": ["wanted very much", "forgot about", "was afraid of"], "why": "He kept hoping, so he wanted a son very much."},
+    {"t": "In the end, he had three children called Mary, Elizabeth and Edward.", "type": "Evidence", "q": "Tap the word that tells you how many children Henry had.", "tap": ["three"]},
+    {"t": "All three of them grew up to wear the crown, one after the other.", "type": "Inference", "q": "What does 'wear the crown' tell you about Henry's children?", "o": ["Each of them became king or queen.", "They all had gold hats.", "They all lived in France."], "why": "Only a king or queen wears the crown."}
+  ] },
+  { id: "MON-7", title: "The king and the Church", date: "2026-12-01", s: [
+    {"t": "When Henry VIII became king, the leader of the Church was the Pope, who lived in Rome.", "type": "Retrieval", "q": "Where did the Pope live?", "o": ["in Rome", "in London", "in Bristol"], "ev": ["rome"]},
+    {"t": "Henry and the Pope could not agree, and their argument rumbled on for years.", "type": "Vocabulary", "q": "What is an 'argument'?", "o": ["when people do not agree", "a big party", "a kind of prayer"], "ev": ["agree"], "why": "They could not agree, so they had an argument."},
+    {"t": "In 1534, a new law made Henry the head of the Church of England.", "type": "Retrieval", "q": "Who became the head of the Church of England?", "o": ["Henry", "the Pope", "Elizabeth"], "ev": ["henry"]},
+    {"t": "From then on, the king, and not the Pope, made the big decisions about the Church.", "type": "Evidence", "q": "Tap the word that tells you the decisions were important.", "tap": ["big"]},
+    {"t": "Even today, our king is still the leader of the Church of England.", "type": "Inference", "q": "Does this change still matter today?", "o": ["Yes, the king still leads the Church of England.", "No, it was all forgotten.", "No, the Pope leads it again."], "ev": ["king", "still", "church", "england"], "why": "It says that even today our king is still the leader."}
+  ] },
+  { id: "MON-8", title: "The king at play", date: "2026-12-02", s: [
+    {"t": "When Henry VIII was young, he was tall, strong and full of energy.", "type": "Retrieval", "q": "What was Henry like when he was young?", "o": ["tall and strong", "short and shy", "old and tired"], "ev": ["tall", "strong"]},
+    {"t": "He loved to play tennis, and he had his own courts built at his palaces.", "type": "Retrieval", "q": "What did Henry have built at his palaces?", "o": ["tennis courts", "swimming pools", "football pitches"], "ev": ["tennis", "courts"]},
+    {"t": "He was also a skilful archer who could hit a target from far away.", "type": "Vocabulary", "q": "What does 'skilful' mean?", "o": ["very good at something", "very noisy", "very lazy"], "why": "He could hit a target from far away, so he was very good at it."},
+    {"t": "In the evenings, the king played the lute and even wrote his own songs.", "type": "Evidence", "q": "Tap the word that names the instrument Henry played.", "tap": ["lute"]},
+    {"t": "People who met the young king wrote that he never seemed to get tired.", "type": "Inference", "q": "What does this tell you about young Henry?", "o": ["He had lots of energy.", "He liked to sleep all day.", "He was always ill."], "why": "He never seemed to get tired, so he had lots of energy."}
+  ] },
+  { id: "MON-9", title: "The baby queen", date: "2026-12-03", s: [
+    {"t": "Mary, Queen of Scots, became queen of Scotland when she was only six days old.", "type": "Retrieval", "q": "How old was Mary when she became queen?", "o": ["six days old", "six years old", "sixteen"], "ev": ["six", "days", "old"]},
+    {"t": "A baby cannot rule a country, so grown-ups made the decisions for her.", "type": "Inference", "q": "Why did grown-ups make the decisions?", "o": ["Mary was too young to rule.", "Mary did not want to.", "Mary was in France."], "ev": ["rule"], "why": "A baby cannot rule a country."},
+    {"t": "When she was five, Mary went to live in France, where she learned to sing, dance and ride.", "type": "Retrieval", "q": "Where did Mary go to live when she was five?", "o": ["France", "Spain", "England"], "ev": ["france"]},
+    {"t": "She came home to Scotland as a tall young woman of eighteen.", "type": "Evidence", "q": "Tap the word that tells you how old Mary was when she came home.", "tap": ["eighteen"]},
+    {"t": "Many years later, her son James became king of both Scotland and England.", "type": "Inference", "q": "What does 'both' tell you about James?", "o": ["He was king of two countries.", "He had two names.", "He had two crowns made of paper."], "ev": ["king"], "why": "Both means two: Scotland and England."}
+  ] },
+  { id: "MON-10", title: "The King and Parliament", date: "2026-12-04", s: [
+    {"t": "Today, the laws of our country are made by Parliament, which meets in London.", "type": "Retrieval", "q": "Who makes the laws today?", "o": ["Parliament", "the King", "the Pope"], "ev": ["parliament"]},
+    {"t": "Adults all over the country vote to choose who will speak for them there.", "type": "Retrieval", "q": "How do adults choose who will speak for them?", "o": ["They vote.", "They pick a name from a hat.", "The King tells them."], "ev": ["vote"]},
+    {"t": "These people are called MPs, and they talk about new laws before they vote on them.", "type": "Retrieval", "q": "What do MPs do before they vote on a new law?", "o": ["talk about it", "go home", "ride in a coach"], "ev": ["talk"]},
+    {"t": "When a new year of Parliament begins, the King rides there in a horse-drawn coach to open it.", "type": "Evidence", "q": "Tap the word that tells you what the King rides in.", "tap": ["coach"]},
+    {"t": "He reads out a speech about the plans for the year ahead, but the government writes it for him.", "type": "Inference", "q": "Who decides what is in the speech?", "o": ["the government", "the King", "the horses"], "ev": ["government"], "why": "The government writes it for him."}
   ] },
   // ---- bonus texts: 'Read another text' gives these, two per day ----
   { id: 'OMS-5a', title: 'Gulls by the sea', bonus: '2026-11-18', s: [
@@ -614,6 +713,77 @@ var PASSAGES = [
     { t: 'Wattle was a criss-cross of thin sticks, and daub was a sticky mix of mud and straw.', type: 'Retrieval', q: 'What was daub made from?', o: ['mud and straw', 'sugar and flour', 'stone and sand'], ev: ['mud', 'straw'] },
     { t: 'The beams were often painted black and the walls white, so we call them black and white houses.', type: 'Inference', q: "Why do we call them 'black and white houses'?", o: ['The beams were black and the walls were white.', 'They were built at night.', 'They had black and white cats.'], ev: ['black', 'white'] },
     { t: 'Rich families had glass windows, but poorer families used wooden shutters to keep out the wind.', type: 'Evidence', q: 'Tap the word that tells you what poorer families used instead of glass.', tap: ['shutters'] }
+  ] },
+  // ---- 30 Nov to 4 Dec bonus texts ----
+  { id: "MON-6a", title: "Food for winter", bonus: "2026-11-30", s: [
+    {"t": "Tudor families had no fridges or freezers, so keeping food fresh was a real problem.", "type": "Retrieval", "q": "What did Tudor families not have?", "o": ["fridges or freezers", "fires or pots", "salt or fish"], "ev": ["fridges", "freezers"]},
+    {"t": "In autumn, they rubbed meat and fish with salt to stop it going bad.", "type": "Retrieval", "q": "What was rubbed on meat and fish?", "o": ["salt", "sugar", "honey"], "ev": ["salt"]},
+    {"t": "Some food was hung above a smoky fire, which dried it and gave it a strong taste.", "type": "Evidence", "q": "Tap the word that tells you what kind of fire it was.", "tap": ["smoky"]},
+    {"t": "Vegetables were packed into pots of vinegar, and this is called pickling.", "type": "Vocabulary", "q": "What is 'pickling'?", "o": ["keeping food in vinegar", "picking fruit from trees", "cooking food on a fire"], "ev": ["vinegar"]},
+    {"t": "Thanks to these clever tricks, there was still food on the table in the middle of winter.", "type": "Inference", "q": "Why did Tudors salt, smoke and pickle their food?", "o": ["so it would last through the winter", "to make it look pretty", "to feed it to the animals"], "ev": ["winter"], "why": "The tricks meant there was still food in the middle of winter."}
+  ] },
+  { id: "MON-6b", title: "The pottage pot", bonus: "2026-11-30", s: [
+    {"t": "Every morning, Meg hung the big iron pot over the fire and filled it with water.", "type": "Retrieval", "q": "What did Meg hang over the fire?", "o": ["a big iron pot", "a big wooden bucket", "a basket of bread"], "ev": ["big", "iron", "pot"]},
+    {"t": "She dropped in peas, onions, cabbage and a handful of oats to make pottage.", "type": "Retrieval", "q": "Which of these went into the pot?", "o": ["peas", "apples", "sugar"], "ev": ["peas"]},
+    {"t": "Pottage was a thick soup, and her family ate it nearly every single day.", "type": "Vocabulary", "q": "What was 'pottage'?", "o": ["a thick soup", "a kind of bread", "a sweet cake"], "ev": ["thick", "soup"]},
+    {"t": "Today, her little brother ran in with a bunch of green herbs from the garden.", "type": "Evidence", "q": "Tap the word that tells you what colour the herbs were.", "tap": ["green"]},
+    {"t": "Meg stirred them in, tasted a spoonful and smiled, because it was the best pottage yet.", "type": "Inference", "q": "How did Meg feel about the pottage?", "o": ["pleased", "bored", "cross"], "why": "She smiled and it was the best yet, so she was pleased."}
+  ] },
+  { id: "MON-7a", title: "Lacock Abbey", bonus: "2026-12-01", s: [
+    {"t": "Lacock Abbey is in a village in Wiltshire, not far from Bristol.", "type": "Retrieval", "q": "Where is Lacock Abbey?", "o": ["in a village in Wiltshire", "in the middle of London", "on an island far away"], "ev": ["village", "wiltshire"]},
+    {"t": "It was started nearly eight hundred years ago by a powerful woman called Ela.", "type": "Retrieval", "q": "Who started the abbey?", "o": ["a woman called Ela", "Henry VIII", "a group of soldiers"], "ev": ["woman", "called", "ela"]},
+    {"t": "For three hundred years, nuns lived, worked and prayed in its quiet stone rooms.", "type": "Evidence", "q": "Tap the word that tells you the rooms were peaceful.", "tap": ["quiet"]},
+    {"t": "Then Henry VIII closed the abbeys, and Lacock was sold and turned into a grand house.", "type": "Retrieval", "q": "What happened to Lacock after it was sold?", "o": ["It was turned into a grand house.", "It was knocked down.", "It became a school."], "ev": ["turned", "grand", "house"]},
+    {"t": "Visitors can still walk through the old cloisters, which are covered walkways around a square garden.", "type": "Vocabulary", "q": "What are 'cloisters'?", "o": ["covered walkways around a garden", "tall towers", "deep wells"], "ev": ["covered", "walkways", "around", "garden"]}
+  ] },
+  { id: "MON-7b", title: "Nine men's morris", bonus: "2026-12-01", s: [
+    {"t": "Ned scratched three squares, one inside the other, on a flat stone by the church door.", "type": "Retrieval", "q": "What did Ned scratch on the stone?", "o": ["three squares", "three circles", "a big star"], "ev": ["three", "squares"]},
+    {"t": "His sister Joan found nine white pebbles, and Ned found nine dark ones.", "type": "Retrieval", "q": "How many pebbles did each child find?", "o": ["nine", "three", "six"], "ev": ["nine"]},
+    {"t": "They were ready to play a Tudor game where you try to make a row of three.", "type": "Retrieval", "q": "What do you try to make in the game?", "o": ["a row of three", "a tall tower", "a circle of five"], "ev": ["row", "three"]},
+    {"t": "Joan frowned at the stone for a long time before she put down her last pebble.", "type": "Inference", "q": "Why did Joan frown at the stone?", "o": ["She was thinking hard about her move.", "She was cross with Ned.", "The stone was dirty."], "why": "She took a long time, so she was thinking hard."},
+    {"t": "\"Three in a row!\" she shouted, and Ned groaned and asked to play again.", "type": "Evidence", "q": "Tap the word that tells you Ned was not happy to lose.", "tap": ["groaned"]}
+  ] },
+  { id: "MON-8a", title: "Tudor clothes", bonus: "2026-12-02", s: [
+    {"t": "Most Tudor people wore plain clothes made from wool, which kept them warm.", "type": "Retrieval", "q": "What were most Tudor clothes made from?", "o": ["wool", "plastic", "paper"], "ev": ["wool"]},
+    {"t": "Rich people showed off in soft velvet and shiny silk from far away.", "type": "Evidence", "q": "Tap the word that tells you how the silk looked.", "tap": ["shiny"]},
+    {"t": "There were even laws about clothes, and only the royal family could wear purple.", "type": "Retrieval", "q": "Who could wear purple?", "o": ["only the royal family", "anyone who wanted to", "only children"], "ev": ["only", "royal", "family"]},
+    {"t": "Around their necks, rich Tudors wore a ruff, which was a stiff collar with lots of folds.", "type": "Vocabulary", "q": "What was a 'ruff'?", "o": ["a stiff collar", "a kind of hat", "a soft shoe"], "ev": ["stiff", "collar"]},
+    {"t": "You could tell how rich a Tudor was just by looking at their clothes.", "type": "Inference", "q": "How could you spot a rich Tudor?", "o": ["by their fine clothes", "by their hair", "by their voices"], "ev": ["clothes"], "why": "Rich people wore velvet, silk and ruffs."}
+  ] },
+  { id: "MON-8b", title: "The last cart", bonus: "2026-12-02", s: [
+    {"t": "All day long, Robin had helped to cut the golden wheat in the big field.", "type": "Retrieval", "q": "What had Robin helped to cut?", "o": ["the golden wheat", "the green grass", "the tall trees"], "ev": ["golden", "wheat"]},
+    {"t": "His arms ached and his shirt was sticky, but he did not want to stop.", "type": "Inference", "q": "How did Robin feel in his body?", "o": ["tired and hot", "cold and wet", "fresh and rested"], "why": "His arms ached and his shirt was sticky."},
+    {"t": "At last, the final cart rolled out of the field, piled high with wheat.", "type": "Evidence", "q": "Tap the word that tells you this was the last cart.", "tap": ["final"]},
+    {"t": "The whole village cheered, because now there would be bread for the winter.", "type": "Retrieval", "q": "Why did the village cheer?", "o": ["There would be bread for the winter.", "A king had arrived.", "It had started to snow."], "ev": ["would", "bread", "winter"]},
+    {"t": "That night, everyone sat down together for a harvest supper under the stars.", "type": "Vocabulary", "q": "What is a 'harvest'?", "o": ["when the crops are cut and gathered in", "a kind of cart", "a big party in spring"]}
+  ] },
+  { id: "MON-9a", title: "The Globe", bonus: "2026-12-03", s: [
+    {"t": "The Globe was a famous theatre built beside the River Thames in London.", "type": "Retrieval", "q": "Where was the Globe built?", "o": ["beside the River Thames", "beside the River Avon", "on top of a hill"], "ev": ["beside", "river", "thames"]},
+    {"t": "It was made of wood and was almost round, with no roof over the middle.", "type": "Retrieval", "q": "What was the Globe made of?", "o": ["wood", "glass", "gold"], "ev": ["wood"]},
+    {"t": "For one penny, you could stand in the yard and watch a play by William Shakespeare.", "type": "Retrieval", "q": "How much did it cost to stand in the yard?", "o": ["one penny", "ten pounds", "nothing at all"], "ev": ["one", "penny"]},
+    {"t": "If it rained, the people standing in the yard simply got wet.", "type": "Inference", "q": "Why did the people in the yard get wet?", "o": ["There was no roof over them.", "They jumped in the river.", "The actors splashed them."], "why": "There was no roof over the middle."},
+    {"t": "A flag was flown from the top of the theatre to show that there was a play that day.", "type": "Evidence", "q": "Tap the word that names what was flown from the top.", "tap": ["flag"]}
+  ] },
+  { id: "MON-9b", title: "A penny for the play", bonus: "2026-12-03", s: [
+    {"t": "For three weeks, Alice had run errands for the baker until she had earned a whole penny.", "type": "Retrieval", "q": "How did Alice earn her penny?", "o": ["by running errands for the baker", "by finding it in the street", "by selling her shoes"], "ev": ["errands", "baker"]},
+    {"t": "Now she squeezed through the crowd into the yard of the great theatre.", "type": "Evidence", "q": "Tap the word that tells you it was hard to get through the crowd.", "tap": ["squeezed"]},
+    {"t": "A trumpet sounded, the crowd fell silent and an actor in a red cloak stepped onto the stage.", "type": "Retrieval", "q": "What colour was the actor's cloak?", "o": ["red", "green", "blue"], "ev": ["red"]},
+    {"t": "Alice stood on her tiptoes so that she would not miss a single word.", "type": "Inference", "q": "Why did Alice stand on her tiptoes?", "o": ["so she could see and hear the play", "because her feet were cold", "to reach a high shelf"], "why": "She did not want to miss a single word."},
+    {"t": "It was the most magical afternoon of her life, and it had only cost a penny.", "type": "Vocabulary", "q": "What does 'magical' mean here?", "o": ["wonderful and exciting", "scary and sad", "boring and slow"]}
+  ] },
+  { id: "MON-10a", title: "Thornbury Castle", bonus: "2026-12-04", s: [
+    {"t": "Thornbury Castle stands in a small town not far north of Bristol.", "type": "Retrieval", "q": "Where is Thornbury Castle?", "o": ["north of Bristol", "south of London", "in Scotland"], "ev": ["north", "bristol"]},
+    {"t": "It was built in Tudor times for a very rich duke.", "type": "Retrieval", "q": "Who was the castle built for?", "o": ["a rich duke", "a poor farmer", "a group of nuns"], "ev": ["rich", "duke"]},
+    {"t": "Later, the castle belonged to Henry VIII, and in 1535 he came to stay for ten days.", "type": "Retrieval", "q": "How long did Henry stay?", "o": ["ten days", "one hour", "ten years"], "ev": ["ten", "days"]},
+    {"t": "His queen, Anne Boleyn, travelled with him, along with hundreds of servants and horses.", "type": "Evidence", "q": "Tap the word that tells you there were a lot of servants.", "tap": ["hundreds"]},
+    {"t": "Today the castle is a hotel, so visitors can sleep where a king once slept.", "type": "Inference", "q": "Why might people like to stay at this hotel?", "o": ["A king once stayed there.", "It is very cheap.", "It is next to the sea."], "ev": ["king", "once"]}
+  ] },
+  { id: "MON-10b", title: "Geese on the common", bonus: "2026-12-04", s: [
+    {"t": "Every morning, Bess walked the family's six geese down the lane to the common.", "type": "Retrieval", "q": "How many geese did Bess walk to the common?", "o": ["six", "two", "ten"], "ev": ["six"]},
+    {"t": "The common was a wide, grassy field that everyone in the village could share.", "type": "Vocabulary", "q": "What was 'the common'?", "o": ["a field that everyone shared", "the family's back garden", "a busy road"], "ev": ["field", "everyone"]},
+    {"t": "Cows, sheep and geese from many families grazed there side by side.", "type": "Vocabulary", "q": "Tap the word that means 'ate the grass'.", "tap": ["grazed"]},
+    {"t": "Bess sat on a tree stump and watched the geese waddle about, pecking at the grass.", "type": "Evidence", "q": "Tap the word that tells you how the geese walked.", "tap": ["waddle"]},
+    {"t": "When the sun began to sink, she clapped her hands and the geese followed her home in a line.", "type": "Inference", "q": "What time of day did Bess go home?", "o": ["in the evening", "early in the morning", "at lunchtime"], "why": "The sun began to sink, so it was evening."}
   ] }
 ];
 
@@ -741,7 +911,9 @@ var WORD_G = {
   "warms": "w-ar-m-s", "watch": "w-a-tch", "watered": "w-a-t-er-ed", "wattle": "w-a-tt-le", "we": "w-e", "wears": "w-ear-s",
   "which": "wh-i-ch", "while": "wh-i_e-l", "will": "w-i-ll", "windows": "w-i-n-d-ow-s", "wine": "w-i_e-n", "winter": "w-i-n-t-er",
   "wished": "w-i-sh-ed", "women": "w-o-m-e-n", "wooden": "w-oo-d-e-n", "woollen": "w-oo-ll-e-n", "work": "w-or-k", "worked": "w-or-k-ed",
-  "worn": "w-or-n", "wrapped": "wr-a-pp-ed", "wrote": "wr-o_e-t", "year": "y-ear", "yellow": "y-e-ll-ow"
+  "worn": "w-or-n", "wrapped": "wr-a-pp-ed", "wrote": "wr-o_e-t", "year": "y-ear", "yellow": "y-e-ll-ow",
+  // added for 30 Nov to 4 Dec
+  "abbey": "a-bb-ey", "abbeys": "a-bb-ey-s", "about": "a-b-ou-t", "actor": "a-c-t-or", "adults": "a-d-u-l-t-s", "ago": "a-g-o", "agree": "a-g-r-ee", "ahead": "a-h-ea-d", "alice": "a-l-i-ce", "anne": "a-nn-e", "any": "a-n-y", "aragon": "a-r-a-g-o-n", "archer": "ar-ch-er", "argument": "ar-g-u-m-e-n-t", "arms": "ar-m-s", "asked": "a-s-k-ed", "ate": "a_e-t", "autumn": "au-t-u-mn", "baby": "b-a-b-y", "bad": "b-a-d", "baker": "b-a-k-er", "began": "b-e-g-a-n", "begins": "b-e-g-i-n-s", "belonged": "b-e-l-o-ng-ed", "beside": "b-e-s-i_e-d", "boleyn": "b-o-l-ey-n", "both": "b-o-th", "brother": "b-r-o-th-er", "bunch": "b-u-n-ch", "cabbage": "c-a-bb-a-ge", "cannot": "c-a-nn-o-t", "cart": "c-ar-t", "castle": "c-a-s-t-le", "catherine": "c-a-th-er-i-ne", "children": "ch-i-l-d-r-e-n", "choose": "ch-oo-se", "church": "ch-ur-ch", "clapped": "c-l-a-pp-ed", "cloak": "c-l-oa-k", "cloisters": "c-l-oi-s-t-er-s", "closed": "c-l-o_e-s-d", "clothes": "c-l-o_e-th-s", "coach": "c-oa-ch", "collar": "c-o-ll-ar", "common": "c-o-mm-o-n", "cost": "c-o-s-t", "courts": "c-our-t-s", "cows": "c-ow-s", "cut": "c-u-t", "days": "d-ay-s", "decisions": "d-e-c-i-s-io-n-s", "door": "d-oor", "dried": "d-r-ie-d", "dropped": "d-r-o-pp-ed", "duke": "d-u_e-k", "earned": "ear-n-ed", "edward": "e-d-w-ar-d", "eight": "eigh-t", "eighteen": "eigh-t-ee-n", "ela": "e-l-a", "energy": "e-n-er-g-y", "english": "e-ng-l-i-sh", "errands": "e-rr-a-n-d-s", "evenings": "e-v-e-n-i-ng-s", "everyone": "e-v-er-y-o-ne", "family": "f-a-m-i-l-y", "family's": "f-a-m-i-l-y-'-s", "far": "f-ar", "field": "f-ie-l-d", "final": "f-i-n-a-l", "fire": "f-ire", "five": "f-i_e-v", "flag": "f-l-a-g", "flat": "f-l-a-t", "flown": "f-l-ow-n", "folds": "f-o-l-d-s", "found": "f-ou-n-d", "freezers": "f-r-ee-z-er-s", "fridges": "f-r-i-dge-s", "frowned": "f-r-ow-n-ed", "game": "g-a_e-m", "garden": "g-ar-d-e-n", "geese": "g-ee-se", "get": "g-e-t", "globe": "g-l-o_e-b", "going": "g-o-i-ng", "got": "g-o-t", "grassy": "g-r-a-ss-y", "grazed": "g-r-a_e-z-d", "groaned": "g-r-oa-n-ed", "handful": "h-a-n-d-f-u-l", "harvest": "h-ar-v-e-s-t", "helped": "h-e-l-p-ed", "herbs": "h-er-b-s", "hit": "h-i-t", "hotel": "h-o-t-e-l", "how": "h-ow", "hundred": "h-u-n-d-r-e-d", "hung": "h-u-ng", "iron": "i-r-o-n", "james": "j-a_e-m-s", "joan": "j-oa-n", "keeping": "k-ee-p-i-ng", "lacock": "l-a-c-o-ck", "lane": "l-a_e-n", "later": "l-a-t-er", "law": "l-aw", "leader": "l-ea-d-er", "learned": "l-ear-n-ed", "life": "l-i_e-f", "line": "l-i_e-n", "lived": "l-i-v-ed", "longed": "l-o-ng-ed", "looking": "l-oo-k-i-ng", "lots": "l-o-t-s", "lute": "l-u_e-t", "magical": "m-a-g-i-c-a-l", "married": "m-a-rr-ie-d", "mary": "m-a-r-y", "meg": "m-e-g", "met": "m-e-t", "miss": "m-i-ss", "mps": "m-p-s", "nearly": "n-ear-l-y", "necks": "n-e-ck-s", "ned": "n-e-d", "nine": "n-i_e-n", "no": "n-o", "north": "n-or-th", "now": "n-ow", "nuns": "n-u-n-s", "oats": "oa-t-s", "off": "o-ff", "ones": "o-ne-s", "onions": "o-n-i-o-n-s", "onto": "o-n-t-o", "packed": "p-a-ck-ed", "peas": "p-ea-s", "pebble": "p-e-bb-le", "pebbles": "p-e-bb-le-s", "pecking": "p-e-ck-i-ng", "penny": "p-e-nn-y", "pickling": "p-i-ck-l-i-ng", "plain": "p-l-ai-n", "plans": "p-l-a-n-s", "pope": "p-o_e-p", "pot": "p-o-t", "pots": "p-o-t-s", "pottage": "p-o-tt-a-ge", "prayed": "p-r-ay-ed", "princess": "p-r-i-n-c-e-ss", "problem": "p-r-o-b-l-e-m", "put": "p-u-t", "rained": "r-ai-n-ed", "ran": "r-a-n", "reads": "r-ea-d-s", "real": "r-ea-l", "ride": "r-i_e-d", "rides": "r-i_e-d-s", "robin": "r-o-b-i-n", "rolled": "r-o-ll-ed", "rome": "r-o_e-m", "round": "r-ou-n-d", "row": "r-ow", "rubbed": "r-u-bb-ed", "ruff": "r-u-ff", "rule": "r-u_e-l", "rumbled": "r-u-m-b-l-ed", "run": "r-u-n", "sat": "s-a-t", "scotland": "s-c-o-t-l-a-n-d", "scots": "s-c-o-t-s", "scratched": "s-c-r-a-tch-ed", "servants": "s-er-v-a-n-t-s", "shakespeare": "sh-a_e-k-s-p-ear-e", "share": "sh-are", "sheep": "sh-ee-p", "shirt": "sh-ir-t", "shouted": "sh-ou-t-ed", "show": "sh-ow", "showed": "sh-ow-ed", "side": "s-i_e-d", "silk": "s-i-l-k", "simply": "s-i-m-p-l-y", "sing": "s-i-ng", "single": "s-i-ng-le", "sink": "s-i-n-k", "sister": "s-i-s-t-er", "skilful": "s-k-i-l-f-u-l", "slept": "s-l-e-p-t", "smoky": "s-m-o-k-y", "soft": "s-o-f-t", "sold": "s-o-l-d", "son": "s-o-n", "songs": "s-o-ng-s", "sounded": "s-ou-n-d-ed", "soup": "s-ou-p", "spoonful": "s-p-oo-n-f-u-l", "square": "s-qu-are", "squares": "s-qu-are-s", "squeezed": "s-qu-ee-z-ed", "stage": "s-t-a_e-g", "stand": "s-t-a-n-d", "standing": "s-t-a-n-d-i-ng", "stands": "s-t-a-n-d-s", "started": "s-t-ar-t-ed", "stay": "s-t-ay", "stiff": "s-t-i-ff", "stirred": "s-t-ir-r-ed", "stop": "s-t-o-p", "stump": "s-t-u-m-p", "supper": "s-u-pp-er", "table": "t-a-b-le", "talk": "t-al-k", "target": "t-ar-g-e-t", "taste": "t-a_e-st", "tasted": "t-a-s-t-ed", "tell": "t-e-ll", "ten": "t-e-n", "tennis": "t-e-nn-i-s", "thanks": "th-a-n-k-s", "theatre": "th-ea-t-re", "these": "th-e_e-s", "thornbury": "th-or-n-b-u-r-y", "tiptoes": "t-i-p-t-oe-s", "tired": "t-ire-d", "town": "t-ow-n", "tree": "t-r-ee", "tricks": "t-r-i-ck-s", "trumpet": "t-r-u-m-p-e-t", "try": "t-r-y", "tudors": "t-u-d-or-s", "vegetables": "v-e-g-e-t-a-b-le-s", "velvet": "v-e-l-v-e-t", "vinegar": "v-i-n-e-g-ar", "vote": "v-o_e-t", "waddle": "w-a-dd-le", "walkways": "w-al-k-w-ay-s", "want": "w-a-n-t", "watched": "w-a-tch-ed", "wear": "w-ear", "weeks": "w-ee-k-s", "wet": "w-e-t", "wheat": "wh-ea-t", "wide": "w-i_e-d", "wife": "w-i_e-f", "william": "w-i-ll-i-a-m", "wiltshire": "w-i-l-t-sh-ire", "woman": "w-o-m-a-n", "word": "w-or-d", "wore": "w-ore", "writes": "wr-i_e-t-s", "yard": "y-ar-d", "yet": "y-e-t"
 };
 
 // Earlier stage passages: every word split into graphemes ('-'), split digraphs as a_e
@@ -1395,8 +1567,614 @@ var MORE = {
   "ES-MON-4a": [[{"type": "Sequence", "q": "Put them in order.", "order": ["⛵ Ships sailed down the river.", "🛢️ Sailors rolled barrels.", "👋 A cabin boy waved."]}, {"type": "Find the word", "q": "Tap the word 'dock'.", "tap": ["dock"]}, {"type": "Find the word", "q": "Tap the word 'cart'.", "tap": ["cart"]}, {"type": "Inference", "q": "Why did they put wool on the ships?", "o": ["to sell it", "to keep warm", "to feed the gulls"], "ev": ["sell"]}], [{"type": "Vocabulary", "q": "What is a 'deck'?", "o": ["the floor of a ship", "a kind of cake", "a horse"], "ev": ["deck"]}, {"type": "True or false", "q": "True or false: Bristol was a quiet port.", "o": ["True", "False"], "ev": ["busy"], "a": 1, "why": "It was a busy port."}, {"type": "Find the word", "q": "Tap the word 'down'.", "tap": ["down"]}, {"type": "Summarise", "q": "Which is the best title?", "o": ["Busy ships in Bristol", "A quiet farm", "The queen sleeps"]}]],
   "ES-MON-4b": [[{"type": "Sequence", "q": "Put them in order.", "order": ["🛒 Kit went to the market.", "🐄 A man sold milk.", "🎁 Dad got Kit a toy."]}, {"type": "Find the word", "q": "Tap the word 'toy'.", "tap": ["toy"]}, {"type": "Find the word", "q": "Tap the word 'bucket'.", "tap": ["bucket"]}, {"type": "Retrieval", "q": "What colour was the cow?", "o": ["brown", "green", "blue"], "ev": ["brown"]}], [{"type": "Vocabulary", "q": "What is a 'stall'?", "o": ["a table where things are sold", "a kind of fish", "a bed"], "ev": ["stalls"]}, {"type": "True or false", "q": "True or false: the market was quiet.", "o": ["True", "False"], "ev": ["busy"], "a": 1, "why": "It was a busy market."}, {"type": "Find the word", "q": "Tap the word 'jars'.", "tap": ["jars"]}, {"type": "Summarise", "q": "Which is the best title?", "o": ["Kit goes to the market", "Kit goes swimming", "The king eats an apple"]}]],
   "ES-MON-5a": [[{"type": "Sequence", "q": "Put them in order.", "order": ["🎵 The queen loved music.", "🥁 Players played pipes and drums.", "💃 The girls and boys twirled."]}, {"type": "Find the word", "q": "Tap the word 'twirled'.", "tap": ["twirled"]}, {"type": "Find the word", "q": "Tap the word 'pipes'.", "tap": ["pipes"]}, {"type": "Inference", "q": "Were the feasts fun?", "o": ["yes", "no"], "ev": ["twirled", "drums"], "a": 0, "why": "There was music and dancing."}], [{"type": "Vocabulary", "q": "What does 'twirled' mean?", "o": ["spun round and round", "fell down", "ran away"], "ev": ["twirled"]}, {"type": "True or false", "q": "True or false: the queen did not like music.", "o": ["True", "False"], "ev": ["loved"], "a": 1, "why": "She loved music."}, {"type": "Find the word", "q": "Tap the word 'turned'.", "tap": ["turned"]}, {"type": "Summarise", "q": "Which is the best title?", "o": ["Tudor music and dancing", "The quiet library", "A day at the farm"]}]],
-  "ES-MON-5b": [[{"type": "Sequence", "q": "Put them in order.", "order": ["🏠 Tudor houses had black beams.", "🌾 The roof was thick straw.", "💰 Rich people had glass windows."]}, {"type": "Find the word", "q": "Tap the word 'dirty'.", "tap": ["dirty"]}, {"type": "Find the word", "q": "Tap the word 'furniture'.", "tap": ["furniture"]}, {"type": "Inference", "q": "Why was the straw roof thick?", "o": ["to keep the house dry", "to make it pretty", "to feed the horses"], "ev": ["dry"]}], [{"type": "Vocabulary", "q": "What are 'shutters'?", "o": ["wooden covers for windows", "doors for dogs", "roof tiles"], "ev": ["shutters"]}, {"type": "True or false", "q": "True or false: the walls were made from sticks and mud.", "o": ["True", "False"], "ev": ["sticks", "mud"], "a": 0, "why": "The walls were sticks and mud."}, {"type": "Find the word", "q": "Tap the word 'winter'.", "tap": ["winter"]}, {"type": "Summarise", "q": "Which is the best title?", "o": ["How Tudor houses were made", "A trip to the sea", "The queen dances"]}]]
+  "ES-MON-5b": [[{"type": "Sequence", "q": "Put them in order.", "order": ["🏠 Tudor houses had black beams.", "🌾 The roof was thick straw.", "💰 Rich people had glass windows."]}, {"type": "Find the word", "q": "Tap the word 'dirty'.", "tap": ["dirty"]}, {"type": "Find the word", "q": "Tap the word 'furniture'.", "tap": ["furniture"]}, {"type": "Inference", "q": "Why was the straw roof thick?", "o": ["to keep the house dry", "to make it pretty", "to feed the horses"], "ev": ["dry"]}], [{"type": "Vocabulary", "q": "What are 'shutters'?", "o": ["wooden covers for windows", "doors for dogs", "roof tiles"], "ev": ["shutters"]}, {"type": "True or false", "q": "True or false: the walls were made from sticks and mud.", "o": ["True", "False"], "ev": ["sticks", "mud"], "a": 0, "why": "The walls were sticks and mud."}, {"type": "Find the word", "q": "Tap the word 'winter'.", "tap": ["winter"]}, {"type": "Summarise", "q": "Which is the best title?", "o": ["How Tudor houses were made", "A trip to the sea", "The queen dances"]}]],
+  "MON-6": [[{"type": "Sequence", "q": "Put these in the order they happened.", "order": ["Henry married Catherine of Aragon.", "Henry had three children.", "Henry's children became king or queen."]}, {"type": "Retrieval", "q": "Who was Henry's first wife?", "o": ["Catherine of Aragon", "Anne Boleyn", "Mary"], "ev": ["catherine", "aragon"]}, {"type": "Evidence", "q": "Tap the word that tells you Catherine was the daughter of a king and queen.", "tap": ["princess"]}, {"type": "Inference", "q": "Why did Henry want a son?", "o": ["He wanted a boy to be king after him.", "He wanted someone to play with.", "He did not like girls."], "ev": ["boy", "king", "after", "him"], "why": "It says he longed for a son to be king after him."}, {"type": "Vocabulary", "q": "What does 'famous' mean?", "o": ["known by lots of people", "very old", "very quiet"]}], [{"type": "Author choice", "q": "Why does the author write 'one after the other'?", "o": ["to show they ruled one at a time, not together", "to show they all ruled together", "to show they all had the same name"], "ev": ["one"]}, {"type": "Inference", "q": "Henry hoped for a son. What might have surprised him?", "o": ["Both of his daughters became queen.", "He had no children at all.", "His son became a farmer."], "why": "Mary and Elizabeth both grew up to wear the crown."}, {"type": "True or false", "q": "True or false: Henry had no children.", "o": ["True", "False"], "a": 1, "why": "He had three children."}, {"type": "Prediction", "q": "Edward was the youngest child. What do you think he became?", "o": ["king of England", "a sailor", "a cook in the palace"], "ev": ["king", "england"], "why": "All three children grew up to wear the crown."}, {"type": "Summarise", "q": "Which is the best title for this passage?", "o": ["Henry's wives and children", "A trip to Spain", "The broken crown"], "ev": ["children"]}]],
+  "MON-7": [[{"type": "Sequence", "q": "Put these in the order they happened.", "order": ["The Pope was the leader of the Church.", "Henry and the Pope could not agree.", "A new law made Henry the head of the Church of England."]}, {"type": "Retrieval", "q": "Who made the big decisions about the Church after the new law?", "o": ["the king", "the Pope", "the children"], "ev": ["king"]}, {"type": "Evidence", "q": "Tap the word that tells you the argument went on for a long time.", "tap": ["years"]}, {"type": "Vocabulary", "q": "What is a 'law'?", "o": ["a rule that everyone in the country must follow", "a kind of church", "a type of crown"]}, {"type": "Inference", "q": "How do you know the argument was not over quickly?", "o": ["It rumbled on for years.", "It ended the next day.", "They never spoke about it."], "ev": ["rumbled", "years"]}], [{"type": "Author choice", "q": "Why does the author say the argument 'rumbled on'?", "o": ["to show it kept going, like far-off thunder", "to show there was a real storm", "to show they were hungry"]}, {"type": "Inference", "q": "Why did Henry want to be head of the Church?", "o": ["so he could make the decisions himself", "so he could live in Rome", "so he could stop being king"], "ev": ["could", "decisions"]}, {"type": "True or false", "q": "True or false: the Pope lived in England.", "o": ["True", "False"], "a": 1, "why": "The Pope lived in Rome."}, {"type": "Prediction", "q": "What do you think Henry did next?", "o": ["He started to change things in the Church.", "He went to live in Rome.", "He gave the Church back to the Pope."], "ev": ["church"]}, {"type": "Summarise", "q": "Which is the best title for this passage?", "o": ["How Henry became head of the Church", "The Pope goes on holiday", "Henry's new palace"], "ev": ["henry", "became", "head", "church"]}]],
+  "MON-8": [[{"type": "Retrieval", "q": "When did the king play the lute?", "o": ["in the evenings", "in the mornings", "at lunchtime"], "ev": ["evenings"]}, {"type": "Vocabulary", "q": "Tap the word that means 'someone who shoots with a bow and arrows'.", "tap": ["archer"]}, {"type": "Inference", "q": "How do you know Henry liked music?", "o": ["He played the lute and wrote songs.", "He banned all music.", "He only listened to birds."], "ev": ["played", "lute", "wrote", "songs"]}, {"type": "Vocabulary", "q": "What is a 'target'?", "o": ["something you aim at", "a kind of hat", "a type of song"]}, {"type": "True or false", "q": "True or false: young Henry was often tired.", "o": ["True", "False"], "a": 1, "why": "He never seemed to get tired."}], [{"type": "Author choice", "q": "Why does the author write 'even wrote his own songs'?", "o": ["to show it was a surprising thing for a king to do", "to show he never played music", "to show his songs were very long"], "ev": ["king"]}, {"type": "Inference", "q": "Which word best describes young Henry?", "o": ["sporty", "sleepy", "shy"]}, {"type": "True or false", "q": "True or false: Henry only liked sport.", "o": ["True", "False"], "a": 1, "why": "He liked music too."}, {"type": "Prediction", "q": "If you met young Henry, what might he ask you to do?", "o": ["play a game of tennis", "tidy his bedroom", "sit very still"], "ev": ["play", "tennis"]}, {"type": "Summarise", "q": "Which is the best title for this passage?", "o": ["The sporty young king", "The sleepy old king", "A day at the seaside"], "ev": ["young", "king"]}]],
+  "MON-9": [[{"type": "Sequence", "q": "Put these in the order they happened.", "order": ["Mary became queen as a baby.", "Mary went to live in France.", "Mary came home to Scotland."]}, {"type": "Retrieval", "q": "Who was Mary's son?", "o": ["James", "Henry", "Edward"], "ev": ["james"]}, {"type": "Vocabulary", "q": "Tap the word that means 'to be in charge of a country'.", "tap": ["rule"]}, {"type": "Vocabulary", "q": "What does 'only' tell you in 'only six days old'?", "o": ["that six days is very young", "that six days is a long time", "that she was very old"], "ev": ["six", "days", "young"]}, {"type": "Inference", "q": "How long did Mary live in France?", "o": ["about thirteen years", "about two days", "about fifty years"], "ev": ["years"], "why": "She went at five and came home at eighteen."}], [{"type": "Author choice", "q": "Why does the author start with 'only six days old'?", "o": ["to surprise us with how young she was", "to make us laugh", "to tell us her birthday"], "ev": ["young"]}, {"type": "Inference", "q": "How might Mary have felt coming home to Scotland?", "o": ["excited but a little nervous", "bored", "angry"]}, {"type": "True or false", "q": "True or false: Mary became queen when she was a grown-up.", "o": ["True", "False"], "a": 1, "why": "She was only six days old."}, {"type": "Prediction", "q": "What do you think James needed to learn as he grew up?", "o": ["how to rule a country", "how to swim", "how to bake bread"], "ev": ["rule", "country"]}, {"type": "Summarise", "q": "Which is the best title for this passage?", "o": ["The queen who began as a baby", "A trip to the seaside", "The lost crown"], "ev": ["queen", "baby"]}]],
+  "MON-10": [[{"type": "Retrieval", "q": "Where does Parliament meet?", "o": ["in London", "in Bristol", "in Rome"], "ev": ["london"]}, {"type": "Vocabulary", "q": "What does 'vote' mean?", "o": ["to make a choice that is counted", "to sing a song", "to write a letter"]}, {"type": "Evidence", "q": "Tap the word that tells you the King says the speech out loud.", "tap": ["reads"]}, {"type": "Inference", "q": "How is our king different from a Tudor king?", "o": ["He does not make the laws himself.", "He wears a crown.", "He lives in a palace."], "ev": ["laws"], "why": "Today Parliament makes the laws."}, {"type": "True or false", "q": "True or false: the King writes the speech himself.", "o": ["True", "False"], "a": 1, "why": "The government writes it for him."}], [{"type": "Author choice", "q": "Why does the author write 'but the government writes it for him'?", "o": ["to show the King does not choose the plans", "to show the King writes very fast", "to show the King cannot read"], "ev": ["king", "choose", "plans"]}, {"type": "Inference", "q": "Why do adults vote?", "o": ["so they have a say in who makes the laws", "so they can ride in a coach", "so they can be king"], "ev": ["laws"]}, {"type": "True or false", "q": "True or false: Parliament meets in London.", "o": ["True", "False"], "a": 0, "why": "It says Parliament meets in London."}, {"type": "Prediction", "q": "What happens after the King has opened Parliament?", "o": ["The MPs start talking about new laws.", "The King goes on holiday.", "Everyone goes home for a year."], "ev": ["mps", "new", "laws"]}, {"type": "Summarise", "q": "Which is the best title for this passage?", "o": ["How our laws are made today", "The King goes riding", "A trip to Rome"], "ev": ["our", "laws", "made", "today"]}]],
+  "MON-6a": [[{"type": "Retrieval", "q": "When did they rub salt on the meat?", "o": ["in autumn", "in summer", "at night"], "ev": ["autumn"]}, {"type": "Vocabulary", "q": "What does 'going bad' mean here?", "o": ["not safe or nice to eat any more", "going on a journey", "getting bigger"]}, {"type": "Evidence", "q": "Tap the word that tells you the tricks were a good idea.", "tap": ["clever"]}, {"type": "True or false", "q": "True or false: Tudors kept food cold in a freezer.", "o": ["True", "False"], "a": 1, "why": "They had no fridges or freezers."}, {"type": "Inference", "q": "Why was it hard to keep food fresh?", "o": ["There was nothing to keep it cold.", "There was too much food.", "The food was too hot."]}], [{"type": "Text type", "q": "Is this passage a story or a fact text?", "o": ["a story", "a fact text"], "a": 1, "why": "It gives true facts about how Tudor families kept food."}, {"type": "Author choice", "q": "Why does the author call them 'clever tricks'?", "o": ["to show the Tudors found smart ways to fix the problem", "to show the Tudors played magic tricks", "to show the food was a toy"], "ev": ["problem"]}, {"type": "Inference", "q": "Which food would last the longest?", "o": ["fish rubbed with salt", "fresh fish with nothing on it", "a raw egg"], "ev": ["fish", "rubbed", "salt"], "why": "Salt stopped the fish going bad."}, {"type": "Vocabulary", "q": "What does 'packed' mean here?", "o": ["put in tightly", "thrown away", "cut up"]}, {"type": "Summarise", "q": "Which is the best title for this passage?", "o": ["How the Tudors kept their food", "A Tudor fridge", "The fish that got away"], "ev": ["food"]}]],
+  "MON-6b": [[{"type": "Sequence", "q": "Put these in the order they happened.", "order": ["Meg filled the pot with water.", "Her brother ran in with herbs.", "Meg tasted the pottage."]}, {"type": "Retrieval", "q": "How often did the family eat pottage?", "o": ["nearly every day", "once a year", "only on birthdays"], "ev": ["nearly", "every", "day"]}, {"type": "Evidence", "q": "Tap the word that tells you the soup was not thin.", "tap": ["thick"]}, {"type": "Vocabulary", "q": "What does 'stirred' mean?", "o": ["mixed round with a spoon", "poured out", "thrown away"]}, {"type": "Inference", "q": "Why do you think the pottage was the best yet?", "o": ["The herbs gave it more taste.", "It was very cold.", "Her brother made it."], "ev": ["herbs"]}], [{"type": "Inference", "q": "What kind of person is Meg?", "o": ["helpful and hard-working", "lazy and grumpy", "shy and scared"]}, {"type": "Author choice", "q": "Why does the author write 'nearly every single day'?", "o": ["to show they ate pottage very often", "to show they never ate pottage", "to show pottage was a treat for Christmas"], "ev": ["ate", "pottage"]}, {"type": "True or false", "q": "True or false: Meg's brother brought fish for the pot.", "o": ["True", "False"], "a": 1, "why": "He brought green herbs from the garden."}, {"type": "Prediction", "q": "What do you think Meg will do tomorrow morning?", "o": ["make pottage again", "throw the pot away", "go to London"], "ev": ["make", "pottage"]}, {"type": "Summarise", "q": "Which sentence best sums up the passage?", "o": ["Meg makes the family pottage and it turns out well.", "Meg goes shopping at the market.", "Meg spills the pottage on the floor."], "ev": ["meg", "family", "pottage"]}]],
+  "MON-7a": [[{"type": "Retrieval", "q": "Who lived at the abbey for three hundred years?", "o": ["nuns", "soldiers", "sailors"], "ev": ["nuns"]}, {"type": "Vocabulary", "q": "What does 'powerful' mean?", "o": ["able to make big things happen", "very small", "very sleepy"]}, {"type": "Evidence", "q": "Tap the word that tells you the house was big and fancy.", "tap": ["grand"]}, {"type": "True or false", "q": "True or false: you can still visit Lacock Abbey.", "o": ["True", "False"], "a": 0, "why": "Visitors can still walk through the cloisters."}, {"type": "Inference", "q": "Why did the nuns leave Lacock?", "o": ["Henry VIII closed the abbeys.", "They wanted a bigger garden.", "The roof blew off."], "ev": ["henry", "viii", "closed", "abbeys"]}], [{"type": "Text type", "q": "Is this passage a story or a fact text?", "o": ["a story", "a fact text"], "a": 1, "why": "It gives true facts about a real place."}, {"type": "Author choice", "q": "Why does the author tell us that Ela was 'powerful'?", "o": ["to show she was able to start something so big", "to show she was very tall", "to show she was a queen"]}, {"type": "Inference", "q": "How do we know the abbey was built well?", "o": ["Parts of it are still standing today.", "It was made of wood.", "Nobody goes there."], "ev": ["still"]}, {"type": "Vocabulary", "q": "What does 'grand' mean?", "o": ["large and impressive", "tiny", "broken"]}, {"type": "Summarise", "q": "Which is the best title for this passage?", "o": ["The story of Lacock Abbey", "How to build a house", "A walk in Bristol"], "ev": ["lacock", "abbey"]}]],
+  "MON-7b": [[{"type": "Sequence", "q": "Put these in the order they happened.", "order": ["Ned scratched three squares on a stone.", "Joan found nine white pebbles.", "Joan shouted, \"Three in a row!\""]}, {"type": "Retrieval", "q": "Where was the flat stone?", "o": ["by the church door", "in the kitchen", "on a ship"], "ev": ["church", "door"]}, {"type": "Evidence", "q": "Tap the word that tells you what colour Joan's pebbles were.", "tap": ["white"]}, {"type": "Vocabulary", "q": "What does 'groaned' mean?", "o": ["made a low, unhappy sound", "laughed loudly", "sang a song"]}, {"type": "Inference", "q": "Who won the game?", "o": ["Joan", "Ned", "nobody"], "ev": ["joan"], "why": "Joan shouted \"Three in a row!\", so she won."}], [{"type": "Inference", "q": "Why did Ned ask to play again?", "o": ["He wanted a chance to win.", "He was bored.", "He had lost his pebbles."]}, {"type": "Author choice", "q": "Why does the author say Joan took 'a long time'?", "o": ["to show she was planning her move carefully", "to show she was asleep", "to show she had forgotten the game"]}, {"type": "True or false", "q": "True or false: the children used coins to play.", "o": ["True", "False"], "a": 1, "why": "They used pebbles."}, {"type": "Prediction", "q": "What do you think happened next?", "o": ["They played another game.", "They threw the stone away.", "They went to bed."], "ev": ["game"]}, {"type": "Summarise", "q": "Which sentence best sums up the passage?", "o": ["Two children play a Tudor game and Joan wins.", "Two children go fishing.", "Ned finds a lost coin."], "ev": ["play", "tudor", "game", "joan"]}]],
+  "MON-8a": [[{"type": "Retrieval", "q": "Why was wool useful?", "o": ["It kept people warm.", "It was very shiny.", "It was purple."], "ev": ["kept", "people", "warm"]}, {"type": "Vocabulary", "q": "What does 'plain' mean here?", "o": ["simple, with nothing fancy", "very fancy", "very bright"]}, {"type": "Evidence", "q": "Tap the word that tells you velvet feels nice to touch.", "tap": ["soft"]}, {"type": "True or false", "q": "True or false: anyone could wear purple.", "o": ["True", "False"], "a": 1, "why": "Only the royal family could wear purple."}, {"type": "Inference", "q": "Why did rich people wear velvet and silk?", "o": ["to show how rich they were", "to keep them cool", "because it was cheap"], "ev": ["rich"]}], [{"type": "Text type", "q": "Is this passage a story or a fact text?", "o": ["a story", "a fact text"], "a": 1, "why": "It gives true facts about what Tudor people wore."}, {"type": "Author choice", "q": "Why does the author write 'showed off'?", "o": ["to show rich people wanted others to notice their clothes", "to show rich people wanted to hide", "to show clothes were for sport"], "ev": ["rich", "people", "clothes"]}, {"type": "Inference", "q": "A Tudor is wearing purple silk. Who might it be?", "o": ["the queen", "a farmer", "a baker"], "why": "Only the royal family could wear purple."}, {"type": "Vocabulary", "q": "What does 'stiff' mean?", "o": ["hard to bend", "very soft", "very shiny"]}, {"type": "Summarise", "q": "Which is the best title for this passage?", "o": ["What the Tudors wore", "How to make bread", "Tudor games"], "ev": ["tudors", "wore"]}]],
+  "MON-8b": [[{"type": "Sequence", "q": "Put these in the order they happened.", "order": ["Robin helped to cut the wheat.", "The final cart rolled out of the field.", "Everyone sat down for supper."]}, {"type": "Retrieval", "q": "Where did they eat supper?", "o": ["under the stars", "in the church", "in the barn"], "ev": ["under", "stars"]}, {"type": "Evidence", "q": "Tap the word that tells you what colour the wheat was.", "tap": ["golden"]}, {"type": "Vocabulary", "q": "What does 'piled high' mean?", "o": ["heaped up tall", "spread out flat", "thrown away"]}, {"type": "Inference", "q": "Why did Robin not want to stop?", "o": ["He wanted to help get the job done.", "He wanted to get paid more.", "He was lost."]}], [{"type": "Inference", "q": "How do you think Robin felt at supper?", "o": ["proud and happy", "cross and grumpy", "lonely and sad"]}, {"type": "Author choice", "q": "Why does the author write 'At last'?", "o": ["to show the work had taken a long time", "to show the work was quick", "to show it was the morning"], "ev": ["had", "long"]}, {"type": "True or false", "q": "True or false: Robin worked on his own.", "o": ["True", "False"], "a": 1, "why": "He helped, and the whole village was there."}, {"type": "Prediction", "q": "What will the wheat be made into?", "o": ["bread", "clothes", "houses"], "ev": ["bread"]}, {"type": "Summarise", "q": "Which sentence best sums up the passage?", "o": ["Robin helps bring in the harvest and the village is glad.", "Robin gets lost in the field.", "The cart breaks down."], "ev": ["robin", "harvest", "village"]}]],
+  "MON-9a": [[{"type": "Retrieval", "q": "Who wrote plays for the Globe?", "o": ["William Shakespeare", "Henry VIII", "Queen Elizabeth"], "ev": ["william", "shakespeare"]}, {"type": "Vocabulary", "q": "What is a 'theatre'?", "o": ["a place where plays are acted", "a kind of church", "a big ship"]}, {"type": "Evidence", "q": "Tap the word that tells you the shape of the Globe.", "tap": ["round"]}, {"type": "True or false", "q": "True or false: the Globe was in Bristol.", "o": ["True", "False"], "a": 1, "why": "It was in London."}, {"type": "Inference", "q": "How did people know there was a play on?", "o": ["They saw the flag flying.", "They heard a bell ring in Bristol.", "They got a letter."], "ev": ["flag"]}], [{"type": "Text type", "q": "Is this passage a story or a fact text?", "o": ["a story", "a fact text"], "a": 1, "why": "It gives true facts about a real theatre."}, {"type": "Author choice", "q": "Why does the author write 'simply got wet'?", "o": ["to show there was nothing they could do about the rain", "to show it was fun to get wet", "to show it never rained"], "ev": ["show", "could"]}, {"type": "Inference", "q": "Why do you think standing in the yard was so cheap?", "o": ["It was the least comfortable place to watch.", "It was the best place to watch.", "It had soft seats."], "ev": ["watch"]}, {"type": "Vocabulary", "q": "What does 'almost round' mean?", "o": ["nearly a circle", "very square", "very tall"]}, {"type": "Summarise", "q": "Which is the best title for this passage?", "o": ["Shakespeare's theatre", "A boat on the river", "The rainy day"], "ev": ["theatre"]}]],
+  "MON-9b": [[{"type": "Sequence", "q": "Put these in the order they happened.", "order": ["Alice earned a penny.", "A trumpet sounded.", "An actor stepped onto the stage."]}, {"type": "Retrieval", "q": "How long did it take Alice to earn the penny?", "o": ["three weeks", "one day", "three years"], "ev": ["three", "weeks"]}, {"type": "Evidence", "q": "Tap the word that tells you the crowd went quiet.", "tap": ["silent"]}, {"type": "Vocabulary", "q": "What are 'errands'?", "o": ["small jobs, like fetching and carrying", "games you play outside", "kinds of bread"]}, {"type": "Inference", "q": "How do you know Alice wanted to see the play very much?", "o": ["She worked for three weeks to pay for it.", "She went to sleep.", "She did not stay to the end."], "ev": ["three", "weeks"]}], [{"type": "Inference", "q": "How did Alice feel when the trumpet sounded?", "o": ["excited", "bored", "cross"]}, {"type": "Author choice", "q": "Why does the author write 'only cost a penny'?", "o": ["to show a small coin bought a wonderful time", "to show the play was not very good", "to show a penny was a lot of money"]}, {"type": "True or false", "q": "True or false: Alice sat on a soft seat.", "o": ["True", "False"], "a": 1, "why": "She stood in the yard."}, {"type": "Prediction", "q": "What do you think Alice will do next?", "o": ["start saving for another play", "never go to a play again", "sell her penny"]}, {"type": "Summarise", "q": "Which sentence best sums up the passage?", "o": ["Alice earns a penny and loves her first play.", "Alice works at the bakery all day.", "Alice loses her penny in the crowd."], "ev": ["alice", "penny"]}]],
+  "MON-10a": [[{"type": "Retrieval", "q": "Who travelled with Henry?", "o": ["Anne Boleyn", "Catherine of Aragon", "the Pope"], "ev": ["anne", "boleyn"]}, {"type": "Vocabulary", "q": "What is a 'duke'?", "o": ["a very important lord", "a kind of castle", "a young servant"]}, {"type": "Evidence", "q": "Tap the word that tells you what the castle is now.", "tap": ["hotel"]}, {"type": "True or false", "q": "True or false: Henry lived at Thornbury all his life.", "o": ["True", "False"], "a": 1, "why": "He stayed for ten days."}, {"type": "Inference", "q": "Why did Henry need hundreds of servants?", "o": ["to look after the king and queen on their travels", "to build a new castle", "to play tennis with him"], "ev": ["king", "queen"]}], [{"type": "Text type", "q": "Is this passage a story or a fact text?", "o": ["a story", "a fact text"], "a": 1, "why": "It gives true facts about a real castle."}, {"type": "Author choice", "q": "Why does the author write 'where a king once slept'?", "o": ["to make the hotel sound special", "to make the hotel sound scary", "to show the beds are old"], "ev": ["hotel"]}, {"type": "Inference", "q": "Was Henry's visit a quiet one?", "o": ["No, hundreds of people and horses came too.", "Yes, he came on his own.", "Yes, nobody knew he was there."], "ev": ["hundreds", "horses", "came"]}, {"type": "Vocabulary", "q": "What does 'belonged to' mean?", "o": ["was owned by", "was lost by", "was painted by"]}, {"type": "Summarise", "q": "Which is the best title for this passage?", "o": ["A castle fit for a king", "The lost duke", "A trip to the seaside"], "ev": ["castle", "king"]}]],
+  "MON-10b": [[{"type": "Sequence", "q": "Put these in the order they happened.", "order": ["Bess walked the geese down the lane.", "Bess sat on a tree stump.", "The geese followed Bess home."]}, {"type": "Retrieval", "q": "Which animals grazed on the common?", "o": ["cows, sheep and geese", "pigs and horses", "cats and dogs"], "ev": ["cows", "sheep", "geese"]}, {"type": "Evidence", "q": "Tap the word that tells you the field was big.", "tap": ["wide"]}, {"type": "Vocabulary", "q": "What does 'share' mean?", "o": ["use together", "keep for yourself", "throw away"]}, {"type": "Inference", "q": "Why was the common important to families?", "o": ["Their animals could eat the grass there.", "It was a good place to sleep.", "It had a market."], "ev": ["could", "grass"]}], [{"type": "Inference", "q": "How do you know the geese knew Bess well?", "o": ["They followed her home when she clapped.", "They ran away from her.", "They hid in the lane."], "ev": ["followed", "home", "when", "clapped"]}, {"type": "Author choice", "q": "Why does the author write 'side by side'?", "o": ["to show the animals shared the field", "to show the animals were fighting", "to show the field was tiny"], "ev": ["field"]}, {"type": "True or false", "q": "True or false: only Bess's family could use the common.", "o": ["True", "False"], "a": 1, "why": "Everyone in the village could share it."}, {"type": "Prediction", "q": "What do you think Bess will do tomorrow morning?", "o": ["take the geese to the common again", "sell the geese", "stay at home"], "ev": ["geese", "common"]}, {"type": "Summarise", "q": "Which sentence best sums up the passage?", "o": ["Bess looks after the geese on the shared field.", "Bess loses the geese in the wood.", "Bess goes to the market."], "ev": ["bess", "geese", "field"]}]]
 };
+
+
+/* =====================================================================
+   TAP FOR MEANING (30 Nov 2026). Meanings are written by hand in UK English,
+   one short sentence each, to fit how the word is used in the texts.
+   MEANINGS: the Y3 texts. ES_MEANINGS: simpler meanings for the earlier stage texts.
+   MEAN_BY_TEXT: a different meaning for a word in one text only (by text id).
+   [meaning, picture]; pictures are emoji from 2017 or earlier, or '' for none.
+   Add meanings for the harder words whenever a text is added.
+   ===================================================================== */
+var MEANINGS = {
+  "abbey": ["A big church where nuns or monks lived and prayed.", "⛪"],
+  "abbeys": ["Big churches where nuns or monks lived and prayed.", "⛪"],
+  "ached": ["Hurt with a dull pain that went on and on.", ""],
+  "actor": ["A person who plays a part in a play.", "🎭"],
+  "agree": ["Think the same thing.", "🤝"],
+  "ahead": ["Coming next.", ""],
+  "alphabet": ["All the letters from a to z.", "🔤"],
+  "amounts": ["How much there is of something.", ""],
+  "anne": ["Anne Boleyn was Henry VIII's second wife.", ""],
+  "aragon": ["Aragon was a kingdom in Spain.", ""],
+  "archer": ["Someone who shoots arrows with a bow.", "🏹"],
+  "argument": ["When people disagree and say why.", ""],
+  "autumn": ["The season after summer, when the leaves fall.", "🍂"],
+  "avon": ["The river that flows through Bristol.", ""],
+  "barrels": ["Big, round wooden containers.", ""],
+  "bat": ["A flat piece of wood with a handle, like a paddle.", ""],
+  "bay": ["A part of the sea where the land curves round it.", ""],
+  "beaks": ["The hard, pointed mouths of birds.", ""],
+  "beam": ["A long line of light.", "🔦"],
+  "beams": ["Long, thick pieces of wood.", ""],
+  "belonged": ["Was owned by.", ""],
+  "beneath": ["Under.", ""],
+  "blasted": ["Made a very loud sound.", ""],
+  "boiling": ["Cooking in very hot, bubbling water.", ""],
+  "boleyn": ["Anne Boleyn was Henry VIII's second wife.", ""],
+  "breeze": ["A gentle wind.", "🍃"],
+  "breezy": ["With a gentle wind blowing.", "🍃"],
+  "bunch": ["A group of things held together.", ""],
+  "busiest": ["The most busy.", ""],
+  "businesswoman": ["A woman who runs a business to make money.", ""],
+  "cabbage": ["A round, leafy green vegetable.", ""],
+  "calm": ["Still and quiet, not rough.", ""],
+  "cart": ["A wooden trailer pulled by a horse.", ""],
+  "carved": ["Cut into shape.", ""],
+  "castle": ["A big, strong building with thick walls.", "🏰"],
+  "catherine": ["Catherine of Aragon was Henry VIII's first wife.", ""],
+  "ceremony": ["A special event where things are done in a set way.", ""],
+  "chanted": ["Said the same words over and over together.", ""],
+  "cheered": ["Shouted happily.", "🙌"],
+  "chick": ["A baby bird.", "🐣"],
+  "church": ["A building where Christians go to pray.", "⛪"],
+  "claws": ["Sharp, pointed parts at the end of a crab's legs.", "🦀"],
+  "clearest": ["The easiest to see through.", ""],
+  "cliff": ["A high, steep wall of rock, often by the sea.", ""],
+  "cloak": ["A long coat with no sleeves.", ""],
+  "cloisters": ["Covered walkways around a square garden.", ""],
+  "cloth": ["Material for making clothes.", ""],
+  "coach": ["A big, fancy carriage pulled by horses.", ""],
+  "coins": ["Round pieces of metal used as money.", "💰"],
+  "collar": ["The part of a shirt that goes round your neck.", "👔"],
+  "collected": ["Found things and put them together.", ""],
+  "collection": ["A group of things kept together.", ""],
+  "common": ["A field that everyone in the village could use.", ""],
+  "coronation": ["The ceremony where a new king or queen is crowned.", "👑"],
+  "cotton": ["Soft, white stuff that comes from a plant.", ""],
+  "court": ["The people who lived and worked with the king.", ""],
+  "courts": ["Places marked out for playing a game like tennis.", "🎾"],
+  "crept": ["Moved slowly and quietly so nobody would hear.", ""],
+  "crisps": ["Thin, crunchy slices of potato in a packet.", ""],
+  "crisscross": ["Lines that go over and under each other.", ""],
+  "cross": ["The High Cross was a tall, carved stone cross in Bristol.", ""],
+  "crowd": ["A big group of people.", ""],
+  "crowded": ["Full of people.", ""],
+  "crowds": ["Big groups of people.", ""],
+  "crown": ["A gold ring worn on the head by a king or queen.", "👑"],
+  "crowned": ["Had a crown put on their head to become king or queen.", "👑"],
+  "crowns": ["Gold rings worn on the head by kings and queens.", "👑"],
+  "crunched": ["Bit with a loud, crunching noise.", "🍎"],
+  "curious": ["Wanting to find out about something.", "🤔"],
+  "daub": ["A sticky mix of mud and straw, spread on wattle.", ""],
+  "dawn": ["The very start of the day, when the sun comes up.", "🌅"],
+  "decisions": ["Choices about what will happen.", ""],
+  "delicious": ["Tasting very good.", "😋"],
+  "determined": ["Not giving up, even when it is hard.", "💪"],
+  "dipped": ["Went down a little.", ""],
+  "dozens": ["Lots. One dozen is twelve.", ""],
+  "drifted": ["Floated slowly along.", ""],
+  "driftwood": ["Wood that the sea has carried on to the beach.", ""],
+  "duke": ["A very important man, one step below a prince.", ""],
+  "dunes": ["Hills of sand near the sea.", ""],
+  "earned": ["Got money by working.", ""],
+  "echoing": ["Bouncing back, so you hear the sound again.", ""],
+  "edge": ["The line where something ends.", ""],
+  "edward": ["Henry VIII's son, who became king when he was nine.", "👑"],
+  "ela": ["A powerful woman who lived about eight hundred years ago.", ""],
+  "elizabeth": ["Henry VIII's daughter, who became Queen Elizabeth I.", "👑"],
+  "emptied": ["Became empty, with nothing or nobody left.", ""],
+  "energy": ["Being able to keep busy and active.", "⚡"],
+  "enormous": ["Very, very big.", ""],
+  "errands": ["Little jobs, like fetching things for someone.", ""],
+  "except": ["But not.", ""],
+  "faded": ["Slowly went away, or got paler.", ""],
+  "famous": ["Known by lots of people.", "⭐"],
+  "feast": ["A big, special meal with lots of food.", "🍗"],
+  "feasts": ["Big, special meals with lots of food.", "🍗"],
+  "finally": ["At last.", ""],
+  "fine": ["Dry and sunny.", "☀️"],
+  "fireplaces": ["Places in a wall where a fire is lit.", "🔥"],
+  "fisherman": ["A person whose job is catching fish.", "🎣"],
+  "flag": ["A piece of cloth with a pattern, flown on a pole.", "🚩"],
+  "flashes": ["Quick bursts of bright light.", "💡"],
+  "flown": ["Put up high, flapping in the wind.", ""],
+  "fluffy": ["Soft and light, like cotton wool.", "☁️"],
+  "folded": ["Bent over so one part is on top of the other.", ""],
+  "folds": ["Places where cloth is bent over.", ""],
+  "frame": ["The strong part that holds something up.", ""],
+  "france": ["A country across the sea from England.", ""],
+  "freezers": ["Very cold cupboards that keep food frozen.", "❄️"],
+  "fridges": ["Cold cupboards that keep food fresh.", ""],
+  "frowned": ["Pulled a cross or thinking face.", ""],
+  "gaps": ["Spaces between things.", ""],
+  "gates": ["Big doors in a wall or fence.", ""],
+  "geese": ["Big birds, like ducks with longer necks.", ""],
+  "gentle": ["Soft and calm, not rough.", ""],
+  "giant": ["Very, very big.", ""],
+  "gift": ["A present.", "🎁"],
+  "glittering": ["Shining with lots of sparkles.", "✨"],
+  "globe": ["The Globe was the name of a famous theatre.", "🎭"],
+  "glow": ["A soft, warm light.", ""],
+  "golden": ["Shining yellow, like gold.", "✨"],
+  "government": ["The people who run the country.", ""],
+  "gown": ["A long, fancy dress.", "👗"],
+  "grand": ["Big, fancy and important.", ""],
+  "grassy": ["Covered in grass.", ""],
+  "grazed": ["Ate grass in a field.", "🐄"],
+  "grinned": ["Gave a big smile.", "😁"],
+  "groaned": ["Made a long, low, unhappy sound.", ""],
+  "grownups": ["Adults.", ""],
+  "guards": ["People whose job is to keep something safe.", "💂"],
+  "guests": ["People invited to a party or meal.", ""],
+  "gulls": ["Seabirds that are white and grey.", "🐦"],
+  "hall": ["A big house.", ""],
+  "hammering": ["Hitting nails in with a hammer.", "🔨"],
+  "hampton": ["Hampton Court is a palace near London.", "🏰"],
+  "handful": ["As much as you can hold in one hand.", "✋"],
+  "handwriting": ["The way you write with a pen or pencil.", "✍️"],
+  "harbour": ["A safe place by the sea where boats can stay.", "⚓"],
+  "harbours": ["Safe places by the sea where boats can stay.", "⚓"],
+  "harvest": ["When the crops are cut and brought in.", "🌾"],
+  "heart": ["The part inside your chest that pumps blood.", "❤️"],
+  "henry": ["Henry VIII was King of England in Tudor times.", "👑"],
+  "herbs": ["Plants used to give food more flavour.", "🌿"],
+  "herring": ["A kind of fish. Herring gulls are named after it.", "🐟"],
+  "hidden": ["Out of sight, so you cannot see it.", ""],
+  "horn": ["A hard, thin material made from animal horns.", ""],
+  "hornbook": ["A wooden bat with letters on it, for learning to read.", ""],
+  "horsedrawn": ["Pulled by horses.", "🐎"],
+  "hospital": ["A place where doctors and nurses look after people who are ill.", "🏥"],
+  "hotel": ["A place where you pay to stay the night.", "🏨"],
+  "indeed": ["Really, truly.", ""],
+  "initials": ["The first letters of your names.", ""],
+  "instrument": ["Something you play to make music.", "🎻"],
+  "iron": ["A strong, heavy metal.", ""],
+  "james": ["Mary's son, who became king of Scotland and England.", "👑"],
+  "jewels": ["Precious stones that sparkle.", "💎"],
+  "joined": ["Fixed together.", ""],
+  "jousting": ["A sport where people on horses tried to knock each other off.", "🐎"],
+  "keys": ["The parts you press to play the notes.", "🎹"],
+  "knelt": ["Went down on to your knees.", ""],
+  "lane": ["A narrow country road.", ""],
+  "languages": ["Different ways of speaking, like English or French.", "🗣️"],
+  "lasted": ["Went on for.", ""],
+  "law": ["A rule that everyone in a country must follow.", "⚖️"],
+  "laws": ["Rules that everyone in a country must follow.", "⚖️"],
+  "leader": ["The person in charge.", ""],
+  "lighthouse": ["A tall tower with a bright light that warns ships.", ""],
+  "loaded": ["Put things on to a ship or cart.", ""],
+  "loaf": ["Bread baked in one big piece.", "🍞"],
+  "logs": ["Thick pieces of a cut tree, used for fires.", ""],
+  "london": ["The capital city of England.", ""],
+  "longed": ["Wanted very much.", ""],
+  "lute": ["An old string instrument, a bit like a guitar.", ""],
+  "lutes": ["Old string instruments, a bit like guitars.", ""],
+  "magical": ["Wonderful, like magic.", "✨"],
+  "magnificent": ["Very grand and beautiful.", ""],
+  "married": ["Became husband and wife.", "💍"],
+  "mary": ["Henry VIII's daughter, who became Queen Mary I.", "👑"],
+  "meets": ["Comes together with, or touches.", ""],
+  "millions": ["Lots and lots. One million is a thousand thousands.", ""],
+  "mines": ["Holes dug deep into the ground to get coal or metal out.", "⛏️"],
+  "monarch": ["A king or queen.", "👑"],
+  "monarch's": ["Belonging to the king or queen.", "👑"],
+  "monarchs": ["Kings and queens.", "👑"],
+  "mps": ["People chosen to speak for each part of the country in Parliament.", ""],
+  "muddy": ["Covered in wet, sticky soil.", ""],
+  "musicians": ["People who play music.", "🎻"],
+  "navy": ["A country's warships and the sailors on them.", "⚓"],
+  "neatest": ["Most tidy.", ""],
+  "noticed": ["Saw or spotted.", "👀"],
+  "nuns": ["Women who give their lives to God and live together.", ""],
+  "oak": ["A big tree with very hard wood.", "🌳"],
+  "oats": ["Grains used to make porridge.", ""],
+  "ocean": ["A very big sea.", "🌊"],
+  "oceans": ["The very big seas of the world.", "🌊"],
+  "onions": ["Round vegetables with a strong taste.", ""],
+  "ordered": ["Told people that something must be done.", ""],
+  "ordinary": ["Normal, not special.", ""],
+  "owned": ["Had things that belonged to her.", ""],
+  "painted": ["Made a picture with paint, or covered something with paint.", "🎨"],
+  "painting": ["A picture made with paint.", "🎨"],
+  "palaces": ["Very large, grand homes for kings and queens.", "🏰"],
+  "pale": ["Light in colour, not bright.", ""],
+  "parliament": ["The group of people who meet in London to make the laws.", ""],
+  "pearls": ["Small, shiny, white balls that grow inside oysters.", ""],
+  "pebble": ["A small, smooth stone.", ""],
+  "pebbles": ["Small, smooth stones.", ""],
+  "pecking": ["Picking at food with a beak.", ""],
+  "pecks": ["Taps or picks at something with its beak.", ""],
+  "peered": ["Looked very closely at something.", "👀"],
+  "penny": ["A coin worth one pence.", ""],
+  "perfect": ["As good as it can be.", "👌"],
+  "perfectly": ["Completely, with nothing wrong.", ""],
+  "piano": ["A big instrument with black and white keys.", "🎹"],
+  "pickling": ["Keeping food in vinegar so it lasts.", ""],
+  "pier": ["A long path built out over the sea.", ""],
+  "piled": ["Put in a high heap.", ""],
+  "pipes": ["Instruments you blow into, a bit like a recorder.", ""],
+  "placed": ["Put down carefully.", ""],
+  "plain": ["Simple, with no pattern.", ""],
+  "plans": ["Ideas about what will be done.", ""],
+  "pole": ["A long, thin stick.", ""],
+  "pools": ["Small puddles of sea water left between the rocks.", ""],
+  "poorer": ["Having less money.", ""],
+  "pope": ["The leader of the Catholic Church, who lives in Rome.", ""],
+  "ports": ["Towns with harbours where ships load and unload.", "⚓"],
+  "pottage": ["A thick Tudor soup made from vegetables and oats.", "🍲"],
+  "power": ["Being able to make people do things.", ""],
+  "powerful": ["Strong, with lots of power.", ""],
+  "prayed": ["Talked to God.", "🙏"],
+  "prepare": ["Get ready.", ""],
+  "princess": ["The daughter of a king or queen.", "👸"],
+  "proudly": ["Feeling pleased about what you have done.", ""],
+  "purse": ["A small bag for keeping money in.", "👛"],
+  "quay": ["A stone edge where ships tie up to load and unload.", ""],
+  "queue": ["Wait in a line.", ""],
+  "raced": ["Ran very fast.", ""],
+  "remained": ["Stayed behind.", ""],
+  "rhythm": ["A pattern that repeats, like a beat in music.", "🥁"],
+  "ribbon": ["A long, thin strip, like a ribbon for your hair.", "🎀"],
+  "ribbons": ["Long, thin strips of shiny cloth.", "🎀"],
+  "richest": ["Having the most money.", "💰"],
+  "rippled": ["Moved in small waves.", ""],
+  "rises": ["Goes up.", ""],
+  "roasted": ["Cooked in a hot oven or over a fire.", "🍖"],
+  "roasting": ["Cooking meat in a hot oven or over a fire.", "🍖"],
+  "rocked": ["Moved gently from side to side.", ""],
+  "rome": ["The capital city of Italy.", ""],
+  "rope": ["Thick, strong string.", ""],
+  "row": ["A line of things next to each other.", ""],
+  "royal": ["To do with a king or queen.", "👑"],
+  "ruff": ["A stiff, frilly collar worn by rich Tudors.", ""],
+  "rule": ["Be in charge of.", ""],
+  "ruler": ["A person who is in charge of a country.", "👑"],
+  "rumbled": ["Went on and on, like a low, rolling noise.", ""],
+  "sail": ["A big sheet that catches the wind to move a boat.", "⛵"],
+  "sailing": ["Travelling on the water in a boat with a sail.", "⛵"],
+  "salty": ["Tasting of salt.", ""],
+  "scotland": ["A country to the north of England.", ""],
+  "scots": ["People from Scotland.", ""],
+  "scratched": ["Marked lines with something sharp.", ""],
+  "scuttled": ["Ran with quick, short steps.", ""],
+  "seaside": ["A place by the sea where people go on holiday.", "🏖️"],
+  "seaweed": ["A plant that grows in the sea.", "🌿"],
+  "seemed": ["Looked as if.", ""],
+  "seethrough": ["Clear, so you can see through it.", ""],
+  "servants": ["People paid to work in someone's house.", ""],
+  "several": ["More than two, but not lots.", ""],
+  "sewn": ["Stitched on with a needle and thread.", ""],
+  "shakespeare": ["A famous writer of plays, who lived in Tudor times.", ""],
+  "sharp": ["Pointed, or with an edge that can cut.", ""],
+  "shed": ["A small wooden hut in a garden.", ""],
+  "sheet": ["A thin, flat piece of something, like cloth or paper.", "📄"],
+  "shining": ["Giving out bright light.", "✨"],
+  "shutters": ["Wooden covers for windows.", ""],
+  "sideways": ["Moving to the side, not forwards.", ""],
+  "silent": ["With no sound at all.", "🤫"],
+  "silk": ["Smooth, shiny cloth made by silkworms.", ""],
+  "silver": ["Shiny grey, like the metal silver.", ""],
+  "single": ["Just one.", ""],
+  "sink": ["Go down.", ""],
+  "skilful": ["Very good at doing something.", ""],
+  "skip": ["A little jump.", ""],
+  "slap": ["The sound of something flat hitting something.", ""],
+  "slip": ["Slide and fall over.", ""],
+  "smoky": ["Full of smoke.", ""],
+  "spain": ["A country in Europe, south of France.", ""],
+  "sparkling": ["Shining with lots of little flashes of light.", "✨"],
+  "speech": ["A talk given to a group of people.", "🎤"],
+  "spits": ["Long metal poles for turning meat over a fire.", ""],
+  "spoonful": ["As much as fits on a spoon.", "🥄"],
+  "squares": ["Shapes with four straight sides the same length.", ""],
+  "squawking": ["Making loud, harsh bird noises.", ""],
+  "squeezed": ["Pushed through a tight space.", ""],
+  "stage": ["The raised floor where actors perform.", "🎭"],
+  "stalks": ["Thin stems that hold something up.", ""],
+  "stalls": ["Tables where things are sold at a market.", ""],
+  "steady": ["Staying the same, not changing.", ""],
+  "stiff": ["Hard and not bendy.", ""],
+  "stirred": ["Mixed round and round with a spoon.", "🥄"],
+  "straw": ["Dry stalks of wheat or other plants.", "🌾"],
+  "streaks": ["Long, thin lines of colour.", ""],
+  "stretched": ["Spread out across a big space.", ""],
+  "stretching": ["Making your body long, like when you wake up.", ""],
+  "stripe": ["A long, thin band of colour.", ""],
+  "stump": ["What is left after a tree is cut down.", ""],
+  "sugary": ["Full of sugar.", "🍬"],
+  "supper": ["A meal in the evening.", ""],
+  "swans": ["Big white birds with long necks.", ""],
+  "swept": ["Moved quickly across, like a brush.", ""],
+  "swum": ["Moved through water using your arms and legs.", "🏊"],
+  "tapestries": ["Big pictures sewn with thread and hung on walls.", ""],
+  "target": ["Something you aim at.", "🎯"],
+  "tennis": ["A game where you hit a ball over a net.", "🎾"],
+  "thames": ["The big river that flows through London.", ""],
+  "theatre": ["A building where people watch plays.", "🎭"],
+  "thornbury": ["A small town north of Bristol.", ""],
+  "thousands": ["Lots and lots. One thousand is ten hundreds.", ""],
+  "tide": ["The sea moving in and out on the beach each day.", "🌊"],
+  "tied": ["Fixed with a knot.", ""],
+  "tightly": ["Holding on firmly.", ""],
+  "tip": ["The pointed end of something.", ""],
+  "tiptoes": ["The ends of your toes.", ""],
+  "torch": ["A light you hold in your hand.", "🔦"],
+  "towards": ["In the direction of.", ""],
+  "tower": ["A tall, narrow building.", ""],
+  "traders": ["People who buy and sell things.", ""],
+  "travelled": ["Went on journeys from place to place.", ""],
+  "treasures": ["Very special things that are worth a lot.", "💎"],
+  "tricks": ["Clever ways of doing something.", ""],
+  "trumpet": ["A loud brass instrument you blow into.", "🎺"],
+  "trumpets": ["Loud brass instruments you blow into.", "🎺"],
+  "tucked": ["Pushed into a small, safe space.", ""],
+  "tudor": ["From Tudor times, about 500 years ago, when Henry VIII ruled.", ""],
+  "tudors": ["People who lived in Tudor times, about 500 years ago.", ""],
+  "tugged": ["Pulled hard.", ""],
+  "twirled": ["Spun round and round.", ""],
+  "unloaded": ["Took things off a ship or cart.", ""],
+  "vegetables": ["Plants we eat, like carrots and peas.", "🥕"],
+  "velvet": ["Very soft, smooth cloth.", ""],
+  "viii": ["The Eighth. VIII means 8 in Roman numerals.", ""],
+  "viii's": ["Belonging to Henry the Eighth. VIII means 8.", ""],
+  "village": ["A small place where people live, smaller than a town.", "🏘️"],
+  "vinegar": ["A sour liquid used to keep food from going bad.", ""],
+  "virginals": ["A small Tudor instrument with keys, like a little piano.", "🎹"],
+  "visitors": ["People who come to see a place.", ""],
+  "vote": ["Choose by marking a paper or putting your hand up.", "🗳️"],
+  "waddle": ["Walk with short steps, rocking from side to side.", "🦆"],
+  "walkways": ["Paths for walking along.", ""],
+  "warned": ["Told someone that there might be danger.", "⚠️"],
+  "warships": ["Ships built to fight in battles at sea.", "🚢"],
+  "watered": ["Filled with spit because the food smelt so good.", "🤤"],
+  "wattle": ["Thin sticks woven together to make a wall.", ""],
+  "waves": ["Water in the sea rising up and moving along.", "🌊"],
+  "weather": ["What it is like outside, such as sunny, rainy or windy.", "⛅"],
+  "welcome": ["A friendly greeting when someone arrives.", "👋"],
+  "wheat": ["A plant whose seeds are made into flour for bread.", "🌾"],
+  "wherever": ["In every place that.", ""],
+  "wife": ["The woman someone is married to.", "💍"],
+  "wiltshire": ["A county next to Bristol.", ""],
+  "wine": ["A drink made from grapes, for grown-ups.", "🍷"],
+  "wispy": ["Thin and light, like a few strands of hair.", ""],
+  "wool": ["Soft hair from a sheep, used to make clothes.", "🐑"],
+  "woollen": ["Made of wool.", ""],
+  "workers": ["People who do a job.", "👷"],
+  "worn": ["Slowly rubbed away.", ""],
+  "wrapped": ["Covered up, or put on warm clothes.", "🧣"],
+  "yard": ["The open space in the middle of the theatre.", ""]
+};
+
+var ES_MEANINGS = {
+  "bakers": ["People who make bread.", "🍞"],
+  "barrels": ["Big, round wood tubs.", ""],
+  "bay": ["A bit of sea with land around it.", ""],
+  "beak": ["A bird's hard mouth.", ""],
+  "beams": ["Long, thick bits of wood.", ""],
+  "blasted": ["Made a big, loud sound.", ""],
+  "bucket": ["A pot with a handle to carry milk or water.", ""],
+  "cabin": ["A little room on a ship.", ""],
+  "cart": ["A wood trailer that a horse pulls.", ""],
+  "cheered": ["Shouted and clapped with joy.", "🙌"],
+  "clouds": ["White or grey puffs up in the sky.", "☁️"],
+  "complain": ["Say you are not happy.", ""],
+  "crab": ["A sea animal with big claws.", "🦀"],
+  "crowd": ["Lots of people.", ""],
+  "crowds": ["Lots and lots of people.", ""],
+  "crown": ["A gold ring a king or queen puts on.", "👑"],
+  "curtains": ["Cloth that hangs at a window.", ""],
+  "dancer": ["A person who dances.", "💃"],
+  "daylight": ["The light of the day.", "☀️"],
+  "deck": ["The top floor of a ship.", "🚢"],
+  "dishes": ["Plates and bowls of food.", "🍽️"],
+  "dock": ["The place where ships stop.", "⚓"],
+  "drums": ["Things you hit to make a beat.", "🥁"],
+  "elizabeth": ["A queen of England long ago.", "👑"],
+  "feast": ["A big meal with lots of food.", "🍗"],
+  "feasts": ["Big meals with lots of food.", "🍗"],
+  "floats": ["Sits on top of the water.", ""],
+  "freezing": ["Very, very cold.", "❄️"],
+  "furniture": ["Things like chairs, tables and beds.", ""],
+  "gates": ["Big doors in a wall.", ""],
+  "goats": ["Farm animals with horns.", "🐐"],
+  "gown": ["A long dress.", "👗"],
+  "gull": ["A white and grey bird by the sea.", "🐦"],
+  "halls": ["Big, long rooms.", ""],
+  "heavy": ["Hard to lift.", ""],
+  "henry": ["A king of England long ago.", "👑"],
+  "honey": ["A sweet food made by bees.", "🍯"],
+  "huge": ["Very, very big.", ""],
+  "instead": ["In place of that.", ""],
+  "jars": ["Glass pots with lids.", ""],
+  "jewels": ["Stones that shine and sparkle.", "💎"],
+  "keys": ["The parts you press to play music.", "🎹"],
+  "kite": ["A toy that flies up high in the wind.", ""],
+  "logs": ["Big bits of wood for the fire.", ""],
+  "market": ["A place with stalls where you buy food and things.", ""],
+  "music": ["Songs and sounds we play.", "🎵"],
+  "pail": ["A bucket.", ""],
+  "palace": ["A big home for a king or queen.", "🏰"],
+  "pearls": ["Little white balls that shine.", ""],
+  "piano": ["Big box with keys that you press to play music.", "🎹"],
+  "pipes": ["Long thin things you blow to play music.", ""],
+  "players": ["People who play music.", ""],
+  "pool": ["A little bit of sea in the rocks.", ""],
+  "port": ["A town where ships stop.", "⚓"],
+  "pouch": ["A little bag.", ""],
+  "proud": ["Pleased with what you have.", ""],
+  "roasted": ["Cooked it in the hot fire.", "🍖"],
+  "rope": ["Thick, strong string.", ""],
+  "ruled": ["Was in charge of the land.", "👑"],
+  "sacks": ["Big bags.", ""],
+  "safe": ["Kept from harm.", ""],
+  "sail": ["A big sheet on a boat. The wind pushes it.", "⛵"],
+  "salt": ["A white thing we add to food.", ""],
+  "salty": ["It tastes of salt.", ""],
+  "seats": ["Things to sit on.", ""],
+  "shell": ["A hard case a sea animal lives in.", "🐚"],
+  "shone": ["Gave out light.", "✨"],
+  "shutters": ["Wood covers for windows.", ""],
+  "silver": ["Shiny grey.", ""],
+  "speech": ["A talk to lots of people.", "🎤"],
+  "stalls": ["Tables with things to sell.", ""],
+  "starfish": ["A sea animal with five arms.", ""],
+  "straw": ["Dry grass stalks.", "🌾"],
+  "swept": ["Brushed clean.", ""],
+  "throne": ["The big chair for a king or queen.", ""],
+  "tide": ["The sea comes in and goes out.", "🌊"],
+  "towers": ["Tall, thin parts of a big building.", ""],
+  "tray": ["A flat thing to carry food on.", ""],
+  "trumpets": ["Loud horns you blow.", "🎺"],
+  "tudor": ["From long, long ago, when Henry was king.", ""],
+  "twirled": ["Spun round and round.", ""],
+  "wool": ["Soft hair from sheep.", "🐑"]
+};
+
+var MEAN_BY_TEXT = {
+ "OMS-3": {
+  "wool": [
+   "Cotton wool is soft, fluffy cotton in a ball.",
+   "☁️"
+  ]
+ },
+ "MON-1": {
+  "head": [
+   "The head of a country is the person in charge.",
+   "👑"
+  ]
+ },
+ "MON-7": {
+  "head": [
+   "The head of the Church is the person in charge of it.",
+   ""
+  ],
+  "church": [
+   "The Church means all the churches and the people who lead them.",
+   "⛪"
+  ]
+ },
+ "MON-6": {
+  "crown": [
+   "To wear the crown means to be king or queen.",
+   "👑"
+  ]
+ },
+ "MON-9": {
+  "mary": [
+   "Mary, Queen of Scots, was queen of Scotland.",
+   "👑"
+  ]
+ },
+ "MON-10": {
+  "meets": [
+   "Gets together to talk and decide things.",
+   ""
+  ]
+ },
+ "MON-1a": {
+  "tower": [
+   "The Tower of London is an old castle by the River Thames.",
+   "🏰"
+  ]
+ },
+ "MON-1b": {
+  "heart": [
+   "Her heart did a skip means she felt a rush of excitement.",
+   "❤️"
+  ]
+ },
+ "MON-3b": {
+  "heart": [
+   "To know something by heart means to remember all of it.",
+   ""
+  ]
+ },
+ "MON-9a": {
+  "play": [
+   "A story acted out on a stage.",
+   "🎭"
+  ]
+ }
+};
+
+function blockedWords(it) {
+  if (!it) return { all: false, w: [] };
+  if (it.tap) return { all: true, w: [] };   // find the word or tap the word: every card would give it away
+  if (!/vocabulary|find the word/i.test(it.type || '') && !/\bmeans?\b/i.test(it.q || '')) return { all: false, w: [] };
+  var w = (it.ev || []).map(norm);
+  (String(it.q || '').match(/'[^']+'/g) || []).forEach(function (m) { m.slice(1, -1).split(/\s+/).forEach(function (x) { w.push(norm(x)); }); });
+  return { all: false, w: w };
+}
+function meaningFor(k, P, sound) {
+  k = String(k).replace(/^'+|'+$/g, '');
+  var by = MEAN_BY_TEXT[P.id] || {};
+  if (by[k]) return by[k];
+  var list = sound ? ES_MEANINGS : MEANINGS;
+  return Object.prototype.hasOwnProperty.call(list, k) ? list[k] : null;
+}
+// the meaning sentence, with sound buttons for any word in WORD_G (shown when Sound buttons is on)
+function meaningLine(txt) {
+  var p = document.querySelector('#meanCard .mText'); p.innerHTML = '';
+  txt.split(' ').forEach(function (tok, i) {
+    var m = tok.match(/^(["“‘(]*)(.*?)([.,!?;:”’")]*)$/), ann = WORD_G[m[2].toLowerCase()];
+    if (i) p.appendChild(document.createTextNode(' '));
+    p.appendChild(ann ? el('span', { class: 'w' }, m[1], gWord(ann, m[2]), m[3]) : el('span', { text: tok }));
+  });
+}
+function openMeaning(w) {
+  if (!S || !S.items) return;
+  var P = S.P, card = document.getElementById('meanCard'), m = meaningFor(w.norm, P, !!S.learner.sound);
+  card.querySelector('.mPic').textContent = m && m[1] ? m[1] : '';
+  card.querySelector('.mPic').style.display = m && m[1] ? 'block' : 'none';
+  card.querySelector('.mWord').textContent = w.disp || w.word;
+  meaningLine(m ? m[0] : 'Ask an adult what this word means after reading.');
+  card.classList.add('open');
+  requestAnimationFrame(function () { drawMarks(card); });
+  queue({ learner: S.learner.name, session: S.session, passage: P.id + (S.set > 1 ? ' ' + SET_NAMES[S.set] : ''), sentence: S.si + 1,
+    qtype: m ? 'Meaning tap' : 'Meaning tap - no meaning yet', first: '', answer: w.disp || w.word, tapped: '',
+    sound: document.body.classList.contains('sb') ? 'on' : 'off', seconds: Math.round((Date.now() - (S.t0 || Date.now())) / 1000), time: new Date().toISOString() });
+}
+function closeMeaning() { document.getElementById('meanCard').classList.remove('open'); }
+document.getElementById('meanCard').onclick = closeMeaning;
+
+/* ---------------- Read to me (only when READ_ALOUD is true) ---------------- */
+function speakWord(word) {
+  try {
+    if (!window.speechSynthesis) return;
+    var u = new SpeechSynthesisUtterance(word); u.lang = 'en-GB'; u.rate = 0.8;
+    var vs = speechSynthesis.getVoices().filter(function (v) { return /en[-_]GB/i.test(v.lang); });
+    if (vs.length) u.voice = vs[0];
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function readToMe(w, box) {
+  w.heard = true; speakWord(w.word);
+  box.innerHTML = '';
+  var ann = w.ann || WORD_G[String(w.word).toLowerCase()];
+  var shown = ann && !S.learner.sound ? el('span', { class: 'w' }, gWord(ann, w.word)) : (S.learner.sound && w.ann ? el('span', { class: 'w' }, gWord(w.ann)) : el('span', { text: w.word }));
+  box.appendChild(shown);
+  box.appendChild(el('button', { type: 'button', onclick: function () { speakWord(w.word); } }, '🔊'));
+  requestAnimationFrame(function () { drawMarks(box, true); });
+}
 
 /* ---------------- adults panel (press and hold the title, or tap it 5 times) ---------------- */
 var adults = document.getElementById('adults'), holdT = null, taps = 0, tapT = null, title = document.getElementById('title');
@@ -1404,8 +2182,10 @@ function openAdults() {
   document.getElementById('aQueue').textContent = 'Answers waiting to send on this iPad: ' + outbox().length;
   var sel = document.getElementById('aPass'); sel.innerHTML = '';
   sel.appendChild(el('option', { value: '' }, 'Automatic (by date)'));
-  PASSAGES.forEach(function (p, i) { if (p.date) sel.appendChild(el('option', { value: String(i) }, p.title + ' (' + p.date.slice(8) + '/' + p.date.slice(5, 7) + ')')); });
-  var ov = sget('override', null); sel.value = ov && ov.date === todayStr() ? String(ov.i) : '';
+  PASSAGES.forEach(function (p, i) { if (p.date) sel.appendChild(el('option', { value: p.id }, p.title + ' (' + p.date.slice(8) + '/' + p.date.slice(5, 7) + ')')); });
+  var ov = sget('override', null); sel.value = ov && ov.date === todayStr() && ov.id ? ov.id : '';
+  document.getElementById('aNoWait').checked = sget('nowait', '') === todayStr();
+  document.getElementById('aRead').textContent = READ_ALOUD ? 'Read to me is on: tapping a tricky word after answering reads it aloud.' : 'Read to me is off (no sound). To turn it on when there are headphones, change READ_ALOUD to true at the top of the page.';
   adults.classList.add('open');
 }
 title.addEventListener('touchstart', function () { holdT = setTimeout(openAdults, 1200); }, { passive: true });
@@ -1417,7 +2197,8 @@ document.getElementById('aTest').onclick = function () {
   queue({ learner: 'TEST', session: 'TEST-' + Date.now(), passage: 'TEST', sentence: 0, qtype: 'test', first: 'Correct', answer: 'Test row from an iPad (delete me)', tapped: '', sound: '', seconds: 0, time: new Date().toISOString() });
   document.getElementById('aMsg').textContent = 'Test row sent. Check the Reading responses tab.';
 };
-document.getElementById('aPass').onchange = function () { LEARNERS.forEach(function (l) { sset('resume:' + l.name, null); }); sset('override', this.value === '' ? null : { date: todayStr(), i: Number(this.value) }); document.getElementById('aMsg').textContent = 'Saved for today.'; };
+document.getElementById('aPass').onchange = function () { LEARNERS.forEach(function (l) { sset('resume:' + l.name, null); }); sset('override', this.value === '' ? null : { date: todayStr(), id: this.value }); document.getElementById('aMsg').textContent = 'Saved for today.'; };
+document.getElementById('aNoWait').onchange = function () { sset('nowait', this.checked ? todayStr() : ''); LEARNERS.forEach(function (l) { sset('resume:' + l.name, null); }); document.getElementById('aMsg').textContent = this.checked ? 'Answers wait off for today on this iPad.' : 'Answers wait back on.'; };
 document.getElementById('aHome').onclick = function () { adults.classList.remove('open'); home(); };
 
 document.getElementById('notMe').onclick = function () { home(); };
