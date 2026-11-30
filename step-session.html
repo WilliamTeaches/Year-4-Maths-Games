@@ -92,6 +92,12 @@ main { max-width: 1040px; margin: 0 auto; padding: 16px 18px 40px; }
 .sent .wd.sub { background: var(--who); margin: 3px 0; padding: 0 10px; border-radius: 0; }
 .sent .wd.sub.s0 { border-radius: 12px 0 0 12px; } .sent .wd.sub.s1 { border-radius: 0 12px 12px 0; } .sent .wd.sub.s0.s1 { border-radius: 12px; }
 .sent .wd.chosen { border-color: var(--ink); }
+.sent .wd.verb { background: var(--doing); margin: 3px 0; padding: 0 10px; border-radius: 0; }
+.sent .wd.verb.v0 { border-radius: 12px 0 0 12px; } .sent .wd.verb.v1 { border-radius: 0 12px 12px 0; } .sent .wd.verb.v0.v1 { border-radius: 12px; }
+.sent .wd.sub + .wd.verb { margin-left: 8px; }
+.key.doing { background: var(--doing); }
+.instr .tile.doing { background: var(--doing); }
+.res .wd.verb { background: var(--doing); border-radius: 8px; display: inline-block; line-height: 1; padding: 0 8px 9px; vertical-align: baseline; margin-bottom: -9px; }
 .fb { font-size: 30px; min-height: 42px; }
 .fb.ok { color: var(--ok); }
 .instr { display: flex; align-items: center; gap: 12px; font-size: 26px; }
@@ -170,7 +176,7 @@ var LEARNERS = [
 /* ---------------- calendar: the same Mondays as FS_WEEKS in build-it.html ---------------- */
 var FS_WEEKS = ['2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14', '2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25', '2027-02-01', '2027-02-08', '2027-02-22', '2027-03-01'];
 /* weeks with fewer than five teaching days: Monday of the week -> the weekdays taught (1 = Monday ... 5 = Friday) */
-var SHORT_WEEKS = { '2026-11-23': [2, 3, 4, 5] };
+var SHORT_WEEKS = { '2026-11-23': [2, 3, 4, 5], '2026-11-30': [2, 3, 4, 5] };
 var DAY_KEYS = ['meet', 'practise', 'paper', 'use', 'show'];
 var DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -178,6 +184,7 @@ var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oc
 /* ---------------- step content (sentences are the ones in the daily plans) ---------------- */
 var STEPS = {
   1: {
+    role: 'subject',
     title: 'Find the subject (who)',
     ican: 'I can find the who (subject) in a sentence I hear or read.',
     tell: 'Every sentence is about someone or something. We call that the subject, the who. Who or what is this sentence about?',
@@ -220,6 +227,51 @@ var STEPS = {
           early: [['The dog has a bone.', 'The dog', '🐶'], ['Kit rides to Bristol.', 'Kit', '🐴'], ['The drum is loud.', 'The drum', '🥁'], ['The guards stand by the gate.', 'The guards', '💂'], ['The cook roasts the meat.', 'The cook', '🍖']] },
         check: { type: 'show', pass: 4 } }
     }
+  },
+  2: {
+    role: 'verb',
+    title: 'Find the verb (doing)',
+    ican: 'I can find the doing (verb) in a sentence I hear or read.',
+    tell: 'The verb is the doing word. It tells us what the subject does. What is the subject doing?',
+    watch: 'Watch for: choosing the word after the verb (the gates, the letter) or choosing the subject. Ask "Can you do it? Show me." Only the verb can be acted. Doing verbs only at this step.',
+    next: 'Step 3: Find being and having verbs',
+    days: {
+      meet: { label: 'Meet it',
+        say: { intro: 'Act it. Say each sentence. The learner mimes it, then says "The verb is ...".',
+          items: ['The crowd cheers.', 'The soldiers march.', 'The queen waves.'] },
+        act: { type: 'cards', intro: 'Tap Build to make each sentence. The learner touches the doing card and says "The verb is ...".',
+          items: [['The crowd', '👥', 'cheered'], ['The horse', '🐴', 'trotted'], ['The guards', '💂', 'marched']],
+          early: [['The dog', '🐶', 'runs', '🐕'], ['The bird', '🐦', 'sings', '🐦🎵'], ['The queen', '👸', 'waves', '👸👋']] },
+        check: { type: 'spoken', t: 'The horse trots.' } },
+      practise: { label: 'Practise it',
+        say: { intro: 'Act it with longer sentences. The learner mimes, then names the verb.',
+          items: ['The king wore a gold crown.', 'The workers painted the gates.'] },
+        act: { type: 'swap', intro: 'The who card stays. The learner taps a doing card to build the sentence, then swaps it for another. They name the new verb each time and you tap how it went.',
+          items: [[['The queen', '👸'], ['waves', 'rides', 'smiles']], [['The king', '🤴'], ['eats', 'sings', 'dances']]],
+          early: [[['The dog', '🐶'], ['runs', 'sits', 'eats']], [['The man', '👨'], ['claps', 'jumps', 'waves']]] },
+        check: { type: 'spoken', t: 'The cooks roasted the meat.' } },
+      paper: { label: 'On paper', sub: 'on the screen',
+        say: { intro: 'Subject, then verb. The learner names the subject, then the verb.',
+          items: ['The sailors unloaded the ships.', 'The queen rode a white horse.'] },
+        act: { type: 'tap', intro: 'The learner taps the verb and it turns yellow. Then they say "The verb is ...". In the first sentence the subject is already orange.',
+          items: [{ t: 'The crowd waved flags.', s: 'The crowd', v: 'waved', given: true }, { t: 'The king signed the letter.', s: 'The king', v: 'signed' }, { t: 'The bells rang in the city.', s: 'The bells', v: 'rang' }],
+          early: [{ t: 'The cook bakes bread.', s: 'The cook', v: 'bakes', pic: '🍞', given: true }, { t: 'The king rides a horse.', s: 'The king', v: 'rides', pic: '🤴🐴' }, { t: 'The girl reads a book.', s: 'The girl', v: 'reads', pic: '👧📖' }] },
+        check: { type: 'tap', item: { t: 'The people cheered in the streets.', s: 'The people', v: 'cheered' }, early: { t: 'The dog digs a hole.', s: 'The dog', v: 'digs', pic: '🐶' } } },
+      use: { label: 'Use it',
+        say: { intro: 'The learner names the verb in each sentence.',
+          items: ['The sailors rowed the boat.', 'Elizabeth visited Bristol.'],
+          extra: 'Now swap over. The learner says a sentence and you name the verb, sometimes wrongly (choose the word after it). They put you right.' },
+        act: { type: 'tap', intro: 'The learner taps the subject (it turns orange), then the verb (it turns yellow), and says "The subject is ... The verb is ...".',
+          items: [{ t: 'Henry built many ships.', s: 'Henry', v: 'built', both: true }, { t: 'The ships carried wine.', s: 'The ships', v: 'carried', both: true }, { t: 'The guards stood by the gate.', s: 'The guards', v: 'stood', both: true }],
+          early: [{ t: 'Kit eats a red apple.', s: 'Kit', v: 'eats', pic: '🍎', both: true }, { t: 'The cat sits on the mat.', s: 'The cat', v: 'sits', pic: '🐱', both: true }, { t: 'Tom kicks the ball.', s: 'Tom', v: 'kicks', pic: '⚽', both: true }] },
+        check: { type: 'spoken', t: 'The queen rode through the city gates.' } },
+      show: { label: 'Show it',
+        say: { intro: 'The learner says three sentences of their own about the enquiry and names the verb in each. Tap after each one.', own: 3 },
+        act: { type: 'tap', nohelp: true, intro: 'No help. The learner taps the verb in each sentence. One tap each, and the answers show at the end.',
+          items: [{ t: 'The soldiers marched to the palace.', s: 'The soldiers', v: 'marched' }, { t: 'Henry danced at the feast.', s: 'Henry', v: 'danced' }, { t: 'The cooks baked pies.', s: 'The cooks', v: 'baked' }, { t: 'The queen visited Bristol.', s: 'The queen', v: 'visited' }, { t: 'The sailors loaded the ships.', s: 'The sailors', v: 'loaded' }],
+          early: [{ t: 'The horse runs fast.', s: 'The horse', v: 'runs', pic: '🐴' }, { t: 'Kit claps her hands.', s: 'Kit', v: 'claps', pic: '👏' }, { t: 'The king eats a pie.', s: 'The king', v: 'eats', pic: '🤴' }, { t: 'The bird sings in the tree.', s: 'The bird', v: 'sings', pic: '🐦' }, { t: 'The baby sleeps.', s: 'The baby', v: 'sleeps', pic: '👶' }] },
+        check: { type: 'show', pass: 4 } }
+    }
   }
 };
 
@@ -244,6 +296,34 @@ function now() {
 function mondayOf(d) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
 function niceDate(d) { return DAY_NAMES[d.getDay()].slice(0, 3) + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]; }
 function stripP(w) { return w.replace(/[.,!?]/g, ''); }
+
+/* what the step is looking for: the subject (Step 1) or the verb (Step 2) */
+var ROLE = {
+  subject: { word: 'subject', kid: 'who', cls: 'sub', ask: 'Who is it about?', named: 'Named the subject', find: 'Find the subject (who). Tap it.' },
+  verb: { word: 'verb', kid: 'doing', cls: 'verb', ask: 'What is the subject doing?', named: 'Named the verb', find: 'Find the verb (doing). Tap it.' }
+};
+function roleKey() { return (S ? S.st.role : '') || 'subject'; }
+function R() { return ROLE[roleKey()]; }
+/* sentence items are [sentence, subject, picture] (Step 1) or { t, s, v, pic, given, both } */
+function norm(it) { return Array.isArray(it) ? { t: it[0], s: it[1], v: '', pic: it[2] || '' } : { t: it.t, s: it.s, v: it.v || '', pic: it.pic || '', given: !!it.given, both: !!it.both }; }
+function spanOf(words, phrase, from) {
+  if (!phrase) return null;
+  var p = phrase.split(' ').map(function (x) { return stripP(x).toLowerCase(); });
+  for (var i = from || 0; i + p.length <= words.length; i++) {
+    var ok = true;
+    for (var j = 0; j < p.length; j++) if (stripP(words[i + j]).toLowerCase() !== p[j]) { ok = false; break; }
+    if (ok) return [i, i + p.length];
+  }
+  return null;
+}
+/* the parts to find in a sentence, in order */
+function phasesOf(n, words) {
+  var sub = spanOf(words, n.s, 0) || [0, n.s ? n.s.split(' ').length : 1];
+  var verb = n.v ? spanOf(words, n.v, sub[1]) : null;
+  if (n.both && verb) return [{ role: 'subject', span: sub }, { role: 'verb', span: verb }];
+  if (roleKey() === 'verb' && verb) return [{ role: 'verb', span: verb, sub: sub }];
+  return [{ role: 'subject', span: sub }];
+}
 
 /* which step and which day is it today? */
 function plan() {
@@ -389,7 +469,7 @@ function tell() {
   render([
     adultBar('Tell them · 30 seconds', '"' + esc(S.st.tell) + '"'),
     el('div', { class: 'stagecard' }, [
-      el('div', { class: 'key' }, [el('img', { src: IMG.who, alt: '' }), el('span', { class: 'w' }, ['who']), el('span', { class: 'pill' }, ['subject'])]),
+      el('div', { class: 'key ' + R().kid }, [el('img', { src: IMG[R().kid], alt: '' }), el('span', { class: 'w' }, [R().kid]), el('span', { class: 'pill' }, [R().word])]),
       el('div', { class: 'ican' }, [S.st.ican])
     ]),
     el('div', { class: 'btnrow' }, [btn('Next', '', say)])
@@ -405,11 +485,11 @@ function say() {
     render([
       adultBar('Say it · 1 minute', esc(sy.intro)),
       el('div', { class: 'stagecard' }, [
-        el('div', { class: 'small sys' }, [sy.own ? 'The learner says their own sentence, then names the subject.' : 'Say it aloud (' + (i + 1) + ' of ' + n + '). Who is it about?']),
+        el('div', { class: 'small sys' }, [sy.own ? 'The learner says their own sentence, then names the ' + R().word + '.' : 'Say it aloud (' + (i + 1) + ' of ' + n + '). ' + R().ask]),
         el('div', { class: 'sayline' }, [line])
       ]),
       el('div', { class: 'btnrow' }, [
-        btn('Named the subject', 'ok', function () { S.say.ok++; i++; one(); }),
+        btn(R().named, 'ok', function () { S.say.ok++; i++; one(); }),
         btn('With help', 'warn', function () { S.say.help++; i++; one(); })
       ])
     ]);
@@ -450,16 +530,17 @@ function actCards(a, items) {
     var it = items[i], fr = frame(), fb = el('div', { class: 'fb' }), tried = false, done = false;
     var build = btn('Build', '', function () {
       build.disabled = true;
-      var wc = whoCard(it[0], it[1]), dc = doingCard(it[2]);
+      var wc = whoCard(it[0], it[1]), dc = doingCard(it[2]), isVerb = roleKey() === 'verb';
+      var tgt = isVerb ? dc : wc, other = isVerb ? wc : dc;
       fr.who.appendChild(wc); fr.doing.appendChild(dc);
-      wc.addEventListener('click', function () {
-        if (done) return; done = true; wc.classList.add('right');
+      tgt.addEventListener('click', function () {
+        if (done) return; done = true; tgt.classList.add('right');
         S.act.total++; if (!tried) S.act.first++;
-        fb.className = 'fb ok'; fb.textContent = it[0] + ' is the subject.';
+        fb.className = 'fb ok'; fb.textContent = (isVerb ? it[2] : it[0]) + ' is the ' + R().word + '.';
         nextB.disabled = false;
       });
-      function wrong(node, what) { return function () { if (done) return; shake(node); if (!tried) S.act.misses.push('Tapped the ' + what + ' in “' + it[0] + ' ' + it[2] + '.”'); tried = true; fb.className = 'fb'; fb.textContent = 'Find the who.'; }; }
-      dc.addEventListener('click', wrong(dc, 'doing card'));
+      function wrong(node, what) { return function () { if (done) return; shake(node); if (!tried) S.act.misses.push('Tapped the ' + what + ' in “' + it[0] + ' ' + it[2] + '.”'); tried = true; fb.className = 'fb'; fb.textContent = 'Find the ' + R().kid + '.'; }; }
+      other.addEventListener('click', wrong(other, isVerb ? 'who card' : 'doing card'));
       fr.stop.addEventListener('click', wrong(fr.stop, 'full stop'));
     });
     var nextB = btn(i === items.length - 1 ? 'Next' : 'Next sentence', '', function () { i++; one(); }); nextB.disabled = true;
@@ -473,71 +554,99 @@ function actSwap(a, items) {
   var i = 0;
   function one() {
     if (i >= items.length) return check();
-    var doing = items[i][0], whos = items[i][1], fr = frame(), fb = el('div', { class: 'fb' }), placed = 0, waiting = false;
-    fr.doing.appendChild(doingCard(doing));
+    var isVerb = roleKey() === 'verb', fixed = items[i][0], whos = items[i][1], fr = frame(), fb = el('div', { class: 'fb' }), placed = 0, waiting = false;
+    if (isVerb) fr.who.appendChild(whoCard(fixed[0], fixed[1])); else fr.doing.appendChild(doingCard(fixed));
     var tray = el('div', { class: 'tray' });
-    var okB = btn('Named the subject', 'ok', function () { mark(true); }), helpB = btn('With help', 'warn', function () { mark(false); });
+    var okB = btn(R().named, 'ok', function () { mark(true); }), helpB = btn('With help', 'warn', function () { mark(false); });
     okB.disabled = helpB.disabled = true;
     function mark(ok) {
       S.act.total++; if (ok) S.act.first++; waiting = false; okB.disabled = helpB.disabled = true;
-      if (placed >= whos.length) { i++; one(); } else { fb.className = 'fb'; fb.textContent = 'Swap the who card.'; }
+      if (placed >= whos.length) { i++; one(); } else { fb.className = 'fb'; fb.textContent = 'Swap the ' + R().kid + ' card.'; }
     }
     whos.forEach(function (w) {
-      var c = whoCard(w[0], w[1]);
+      var c = isVerb ? doingCard(w) : whoCard(w[0], w[1]);
       c.addEventListener('click', function () {
         if (waiting || c.classList.contains('used')) return;
         c.classList.add('used'); placed++; waiting = true;
-        fr.who.innerHTML = ''; fr.who.appendChild(whoCard(w[0], w[1]));
-        fb.className = 'fb'; fb.textContent = 'What is the subject now?'; okB.disabled = helpB.disabled = false;
+        var slot = isVerb ? fr.doing : fr.who;
+        slot.innerHTML = ''; slot.appendChild(isVerb ? doingCard(w) : whoCard(w[0], w[1]));
+        fb.className = 'fb'; fb.textContent = 'What is the ' + R().word + ' now?'; okB.disabled = helpB.disabled = false;
       });
       tray.appendChild(c);
     });
-    fb.textContent = 'Choose a who card.';
+    fb.textContent = 'Choose a ' + R().kid + ' card.';
     render([adultBar('Activity · 3 minutes', esc(a.intro) + ' <span class="count">Sentence ' + (i + 1) + ' of ' + items.length + '</span>'),
       el('div', { class: 'stagecard' }, [fr.node, fb, tray]), el('div', { class: 'btnrow' }, [okB, helpB])]);
   }
   one();
 }
 /* a sentence whose words can be tapped. cb(ok, word) is called for every tap until it is finished. */
+/* cb(ok, word, where, done): where says what the tapped word was ('last', 'after', 'subject' or ''); done is true when every part is found */
 function sentence(it, opts, cb) {
-  var words = it[0].split(' '), nSub = it[1].split(' ').length, finished = false;
+  var n = norm(it), words = n.t.split(' '), phases = phasesOf(n, words), ph = 0, finished = false;
   var box = el('div', { class: 'sent' });
-  function paint() { spans.forEach(function (s2, j) { if (j < nSub) { s2.classList.add('sub'); if (j === 0) s2.classList.add('s0'); if (j === nSub - 1) s2.classList.add('s1'); } }); }
+  function paintSpan(span, role) {
+    var c = ROLE[role].cls, a = role === 'verb' ? 'v' : 's';
+    for (var j = span[0]; j < span[1]; j++) { spans[j].classList.add(c); if (j === span[0]) spans[j].classList.add(a + '0'); if (j === span[1] - 1) spans[j].classList.add(a + '1'); }
+  }
+  function paint() { phases.forEach(function (p) { paintSpan(p.span, p.role); }); }
   var spans = words.map(function (w, k) {
     var sp = el('span', { class: 'wd' }, [w]);
     sp.addEventListener('click', function () {
       if (finished) return;
-      var ok = k < nSub;
-      if (opts.nohelp) { finished = true; sp.classList.add('chosen'); cb(ok, stripP(w), k === words.length - 1); return; }
-      if (ok) { finished = true; paint(); }
+      var p = phases[ph], ok = k >= p.span[0] && k < p.span[1];
+      var where = '';
+      if (!ok) {
+        if (p.role === 'verb' && k >= p.span[1]) where = 'after';
+        else if (p.role === 'verb' && p.sub && k < p.sub[1]) where = 'subject';
+        else if (k === words.length - 1) where = 'last';
+      }
+      if (opts.nohelp) { finished = true; sp.classList.add('chosen'); cb(ok, stripP(w), where, true); return; }
+      if (ok) { paintSpan(p.span, p.role); ph++; if (ph >= phases.length) finished = true; }
       else shake(sp);
-      cb(ok, stripP(w), k === words.length - 1);
+      cb(ok, stripP(w), where, finished);
     });
     box.appendChild(sp);
     return sp;
   });
-  var row = el('div', { class: 'sentrow' }, [it[2] ? el('div', { class: 'sentpic' }, [it[2]]) : null, box]);
-  return { node: row, reveal: paint };
+  if (n.given) { var sub = spanOf(words, n.s, 0); if (sub) paintSpan(sub, 'subject'); }
+  var row = el('div', { class: 'sentrow' }, [n.pic ? el('div', { class: 'sentpic' }, [n.pic]) : null, box]);
+  return { node: row, reveal: paint, n: n, nextRole: function () { return phases[Math.min(ph, phases.length - 1)].role; } };
 }
-function instr() { return el('div', { class: 'instr' }, [el('span', { class: 'tile' }, [el('img', { src: IMG.who, alt: '' })]), 'Find the subject (who). Tap it.']); }
-function missText(word, last, sent) { return 'Chose “' + word + '” in “' + sent + '”' + (last ? ' (the last word)' : ''); }
+function instr(it) {
+  var n = it ? norm(it) : {}, tile = function (k) { return el('span', { class: 'tile ' + k }, [el('img', { src: IMG[k], alt: '' })]); };
+  if (n.both) return el('div', { class: 'instr' }, [tile('who'), tile('doing'), 'Find the subject (who), then the verb (doing).']);
+  return el('div', { class: 'instr' }, [tile(R().kid), R().find]);
+}
+function missText(word, where, sent) {
+  var why = { last: ' (the last word)', after: ' (a word after the verb)', subject: ' (the subject)' }[where] || '';
+  return 'Chose “' + word + '” in “' + sent + '”' + why;
+}
+function rightText(n) {
+  if (n.both) return n.s + ' is the subject and ' + n.v + ' is the verb.';
+  return (roleKey() === 'verb' ? n.v : n.s) + ' is the ' + R().word + '.';
+}
 function actTap(a, items) {
   var i = 0;
   function one() {
     if (i >= items.length) return check();
-    var it = items[i], fb = el('div', { class: 'fb' }), tried = false;
+    var it = items[i], n = norm(it), fb = el('div', { class: 'fb' }), tried = false;
     var nextB = btn(i === items.length - 1 ? 'Next' : 'Next sentence', '', function () { i++; one(); }); nextB.disabled = true;
-    var sn = sentence(it, { nohelp: !!a.nohelp }, function (ok, word, last) {
+    var sn = sentence(it, { nohelp: !!a.nohelp }, function (ok, word, where, done) {
       if (a.nohelp) {
-        S.act.total++; if (ok) S.act.first++; else S.act.misses.push(missText(word, last, it[0]));
+        S.act.total++; if (ok) S.act.first++; else S.act.misses.push(missText(word, where, n.t));
         S.act.results.push({ it: it, ok: ok });
         setTimeout(function () { i++; one(); }, 450); return;
       }
-      if (ok) { S.act.total++; if (!tried) S.act.first++; fb.className = 'fb ok'; fb.textContent = it[1] + ' is the subject.'; nextB.disabled = false; }
-      else { if (!tried) S.act.misses.push(missText(word, last, it[0])); tried = true; fb.className = 'fb'; fb.textContent = 'Who is it about? Try again.'; }
+      if (!ok) {
+        if (!tried) S.act.misses.push(missText(word, where, n.t)); tried = true; fb.className = 'fb';
+        fb.textContent = (sn.nextRole() === 'verb' ? 'What is the subject doing?' : 'Who is it about?') + ' Try again.'; return;
+      }
+      if (done) { S.act.total++; if (!tried) S.act.first++; fb.className = 'fb ok'; fb.textContent = rightText(n); nextB.disabled = false; }
+      else { fb.className = 'fb ok'; fb.textContent = n.s + ' is the subject. Now find the verb (doing).'; }
     });
     render([adultBar('Activity · 3 minutes', esc(a.intro) + ' <span class="count">Sentence ' + (i + 1) + ' of ' + items.length + '</span>'),
-      el('div', { class: 'stagecard' }, [instr(), sn.node, a.nohelp ? null : fb]),
+      el('div', { class: 'stagecard' }, [instr(it), sn.node, a.nohelp ? null : fb]),
       a.nohelp ? null : el('div', { class: 'btnrow' }, [nextB])]);
   }
   one();
@@ -547,26 +656,27 @@ function actTap(a, items) {
 function check() {
   S.stage = 'check'; var c = S.day.check;
   if (c.type === 'spoken') {
-    return render([adultBar('Check · 30 seconds · no help', 'Say the sentence once. The learner names the subject with no help.'),
-      el('div', { class: 'stagecard' }, [el('div', { class: 'small sys' }, ['Say it aloud. Name the subject.']), el('div', { class: 'sayline' }, ['“' + c.t + '”'])]),
+    return render([adultBar('Check · 30 seconds · no help', 'Say the sentence once. The learner names the ' + R().word + ' with no help.'),
+      el('div', { class: 'stagecard' }, [el('div', { class: 'small sys' }, ['Say it aloud. Name the ' + R().word + '.']), el('div', { class: 'sayline' }, ['“' + c.t + '”'])]),
       el('div', { class: 'btnrow' }, [btn('Right', 'ok', function () { S.check = { ok: true, text: c.t }; summary(); }), btn('Not yet', 'warn', function () { S.check = { ok: false, text: c.t }; summary(); })])]);
   }
   if (c.type === 'tap') {
     var it = (S.L.early && c.early) ? c.early : c.item, nextB = btn('See the summary', '', summary); nextB.disabled = true;
-    var sn = sentence(it, { nohelp: true }, function (ok, word, last) {
-      S.check = { ok: ok, text: it[0], miss: ok ? '' : missText(word, last, it[0]) };
+    var sn = sentence(it, { nohelp: true }, function (ok, word, where) {
+      S.check = { ok: ok, text: sn.n.t, miss: ok ? '' : missText(word, where, sn.n.t) };
       setTimeout(function () { sn.reveal(); nextB.disabled = false; }, 500);
     });
-    return render([adultBar('Check · 30 seconds · no help', 'One sentence with no help. The learner taps the subject once. The answer shows afterwards.'),
-      el('div', { class: 'stagecard' }, [instr(), sn.node]), el('div', { class: 'btnrow' }, [nextB])]);
+    return render([adultBar('Check · 30 seconds · no help', 'One sentence with no help. The learner taps the ' + R().word + ' once. The answer shows afterwards.'),
+      el('div', { class: 'stagecard' }, [instr(it), sn.node]), el('div', { class: 'btnrow' }, [nextB])]);
   }
   /* show it: the activity score is the check */
   var res = el('div', { class: 'res' });
   S.act.results.forEach(function (r) {
-    var words = r.it[0].split(' '), n = r.it[1].split(' ').length, line = el('div');
+    var n = norm(r.it), words = n.t.split(' '), p = phasesOf(n, words)[0], line = el('div');
     line.appendChild(el('span', { class: 'mk ' + (r.ok ? 'y' : 'n') }, [r.ok ? '✓' : '✗']));
-    line.appendChild(el('span', { class: 'wd sub' }, [words.slice(0, n).join(' ')]));
-    line.appendChild(document.createTextNode(' ' + words.slice(n).join(' ')));
+    if (p.span[0] > 0) line.appendChild(document.createTextNode(words.slice(0, p.span[0]).join(' ') + ' '));
+    line.appendChild(el('span', { class: 'wd ' + ROLE[p.role].cls }, [words.slice(p.span[0], p.span[1]).join(' ')]));
+    if (p.span[1] < words.length) line.appendChild(document.createTextNode(' ' + words.slice(p.span[1]).join(' ')));
     res.appendChild(line);
   });
   var ans = { wed: weekGet(S.L.name, S.step, 'paper'), thu: weekGet(S.L.name, S.step, 'use') }, filled = (ans.wed !== null || ans.thu !== null), doneB = btn('See the summary', '', function () { S.check = { ok: S.act.first >= c.pass, show: true, wed: ans.wed, thu: ans.thu }; summary(); });
@@ -578,7 +688,7 @@ function check() {
   }
   function upd() { doneB.disabled = (ans.wed === null || ans.thu === null); }
   upd();
-  render([adultBar('Check · no help', 'Go through the answers together: the subjects are in orange. Then ' + (filled ? 'check how the checks went earlier in the week. This iPad has filled in the ones it has from this week: change any that are wrong.' : 'tap how the checks went earlier in the week.')),
+  render([adultBar('Check · no help', 'Go through the answers together: the ' + (roleKey() === 'verb' ? 'verbs are in yellow' : 'subjects are in orange') + '. Then ' + (filled ? 'check how the checks went earlier in the week. This iPad has filled in the ones it has from this week: change any that are wrong.' : 'tap how the checks went earlier in the week.')),
     el('div', { class: 'stagecard' }, [el('div', { class: 'sayline' }, [S.act.first + ' out of ' + S.act.total]), res,
       q('wed', 'Wednesday’s check:'), q('thu', 'Thursday’s check:')]),
     el('div', { class: 'btnrow' }, [doneB])]);
@@ -605,9 +715,15 @@ function summary() {
     rows.push(['Check', '<span class="big">' + (S.check.ok ? '✓ Right' : '✗ Not yet') + '</span> “' + esc(S.check.text) + '”' + (S.check.miss ? '<ul><li>' + esc(S.check.miss) + '</li></ul>' : '')]);
     rep = !S.check.ok;
     write = lead + '<b>' + (S.check.ok ? '✓' : '✗') + '</b>' +
-      (S.act.misses.length || S.check.miss ? '. Notes: ' + (lastNoun() ? 'chooses the last word (watch for the last noun).' : 'see above.') : '.');
+      (S.act.misses.length || S.check.miss ? '. Notes: ' + noteText() : '.');
   }
-  function lastNoun() { return (S.act.misses.join(' ') + ' ' + (S.check.miss || '')).indexOf('last word') >= 0; }
+  function noteText() {
+    var all = S.act.misses.join(' ') + ' ' + (S.check.miss || '');
+    if (all.indexOf('after the verb') >= 0) return 'chooses a word after the verb (ask "Can you do it? Show me.").';
+    if (all.indexOf('(the subject)') >= 0) return 'chooses the subject instead of the verb.';
+    if (all.indexOf('last word') >= 0) return 'chooses the last word (watch for the last noun).';
+    return 'see above.';
+  }
   var html = '<table>' + rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('') + '</table>' +
     '<div class="write' + (rep ? ' rep' : '') + '">' + write + '</div>';
   var rec = { name: S.L.name, icon: S.L.icon, step: S.step, dayKey: S.dayKey, label: S.day.label, when: niceDate(S.date), html: html };
