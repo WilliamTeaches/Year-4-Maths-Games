@@ -140,6 +140,7 @@ body.sb .gw { padding-bottom: 20px; }
 .scene { position: relative; height: 360px; border-radius: 22px; overflow: hidden; margin: 10px 0 18px; }
 .scene.ocean { background: linear-gradient(#bfe3ff 0%, #e9f6ff 46%, #4aa3d8 46%, #2b7fb8 100%); }
 .scene.monarchy { background: linear-gradient(#c9e6ff 0%, #eef7ff 55%, #8cc66d 55%, #5f9e46 100%); }
+.scene.tudor { background: linear-gradient(#cfe6ff 0%, #eef7ff 48%, #cdb68c 48%, #b09868 66%, #5d8fb0 66%, #3f7699 100%); }
 .scene .st { position: absolute; font-size: 48px; transform: translate(-50%, -50%); }
 .scene .st.new { animation: pop .7s ease-out; }
 @keyframes pop { 0% { transform: translate(-50%, -50%) scale(0); } 70% { transform: translate(-50%, -50%) scale(1.3); } 100% { transform: translate(-50%, -50%) scale(1); } }
@@ -177,7 +178,7 @@ body.sb .gw { padding-bottom: 20px; }
       <button id="aTest" type="button">Send a test row</button>
     </div>
     <p>Writing ladder step today: <select id="aFs"><option value="auto">Automatic (by week)</option><option value="1">Step 1</option><option value="2">Step 2</option><option value="3">Step 3</option><option value="4">Step 4</option><option value="5">Step 5</option><option value="6">Step 6</option><option value="7">Step 7</option><option value="8">Step 8</option><option value="9">Step 9</option><option value="10">Step 10</option><option value="11">Step 11</option><option value="12">Step 12</option></select></p>
-    <p>Enquiry words: <select id="aEnq"><option value="auto">Automatic (by date)</option><option value="ocean">Ocean Meets Sky</option><option value="monarchy">Monarchy and Tudor Bristol</option></select></p>
+    <p>Enquiry words: <select id="aEnq"><option value="auto">Automatic (by date)</option><option value="ocean">Ocean Meets Sky</option><option value="monarchy">Monarchy (23 Nov to 4 Dec)</option><option value="tudor">Tudor Bristol (from 7 Dec)</option></select></p>
     <div>
       <button id="aHome" type="button">Back to the names</button>
       <button id="aClose" type="button">Close</button>
@@ -195,7 +196,9 @@ body.sb .gw { padding-bottom: 20px; }
 
 var FORM = {"url": "https://docs.google.com/forms/d/e/1FAIpQLSfd2wpFTiHddxcu52pI0uvcwN118pmC2-yI0fqivDzBekSx3g/formResponse", "fields": {"learner": "entry.1112919729", "session": "entry.226887823", "gap": "entry.1424147765", "activity": "entry.1685389078", "item": "entry.233205300", "first": "entry.107399390", "answer": "entry.562622395", "attempts": "entry.1085294058", "time": "entry.914953259"}};
 var ITEMS_PER_ROUND = 6;
-var ENQUIRY_SWITCH = '2026-11-23'; // monarchy words from this date
+// Enquiry words by date: Ocean Meets Sky before the first date, then each bank from its Monday (adults can override)
+var ENQUIRY_DATES = [['2026-11-23', 'monarchy'], ['2026-12-07', 'tudor']];
+var ENQ_NAMES = { ocean: 'Ocean Meets Sky', monarchy: 'Monarchy', tudor: 'Tudor Bristol' };
 
 /* ---------------- learners (names must match the Sheet) ----------------
    fs: 'auto' puts the learner on the full stops ladder (from 24 Nov 2026). It is an extra round, done first, and
@@ -296,7 +299,14 @@ function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 function pickN(a, n) { return shuffle(a).slice(0, n); }
 function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 function todayStr() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-function enquiry() { var o = sget('enq', 'auto'); if (o !== 'auto') return o; return todayStr() >= ENQUIRY_SWITCH ? 'monarchy' : 'ocean'; }
+function enquiry() {
+  var o = sget('enq', 'auto'); if (ENQ_NAMES[o]) return o;
+  var t = todayStr(), e = 'ocean'; ENQUIRY_DATES.forEach(function (d) { if (t >= d[0]) e = d[1]; }); return e;
+}
+// the list for today's enquiry
+function byEnq(ocean, monarchy, tudor) { var e = enquiry(); return e === 'tudor' ? tudor : (e === 'monarchy' ? monarchy : ocean); }
+// lists that mix enquiries: items tagged e: 'tudor' (and so on) are used on their own once there are enough of them
+function fresh(list, min) { var e = enquiry(), own = list.filter(function (x) { return x.e === e; }); return own.length >= (min || 5) ? own : list; }
 var app = document.getElementById('app');
 function screen() { app.innerHTML = ''; window.scrollTo(0, 0); for (var i = 0; i < arguments.length; i++) add(app, arguments[i]); afterRender(); }
 function afterRender() { requestAnimationFrame(function () { drawMarks(app); }); setTimeout(function () { drawMarks(app); }, 400); }
@@ -462,7 +472,8 @@ function showItem() {
   });
 }
 function engineOf(it) { return it.engine; }
-var STICKERS = { ocean: ['⛵', '🐚', '🦀', '🐟', '🐬', '🐙', '🌞', '☁️', '🐳', '🐧', '🦑', '🏝️', '🐠', '🐡'], monarchy: ['👑', '🏰', '🐴', '🚩', '💎', '🎺', '🛡️', '💰', '🕊️', '🌹', '🎉', '⚜️'] };
+var STICKERS = { ocean: ['⛵', '🐚', '🦀', '🐟', '🐬', '🐙', '🌞', '☁️', '🐳', '🐧', '🦑', '🏝️', '🐠', '🐡'], monarchy: ['👑', '🏰', '🐴', '🚩', '💎', '🎺', '🛡️', '💰', '🕊️', '🌹', '🎉', '⚜️'],
+  tudor: ['⚓', '⛵', '🎭', '🗺️', '🐟', '🌶️', '🍎', '🏰', '🔔', '💰', '🌹', '⚜️', '🍞', '🌾'] };
 function roundDone() {
   var enq = enquiry(), st = pick(STICKERS[enq]); S.stickers.push(st);
   var last = S.ri === S.rounds.length - 1;
@@ -891,7 +902,7 @@ ENG.spell = function (it, done) {
    GENERATORS: make one item for an activity
    ===================================================================== */
 function parseS(s) { return s.split('|').map(function (p) { var i = p.lastIndexOf('/'); return [p.slice(0, i), p.slice(i + 1)]; }); }
-function bank() { return (enquiry() === 'monarchy' ? MONARCHY : OCEAN).map(parseS); }
+function bank() { return byEnq(OCEAN, MONARCHY, TUDOR).map(parseS); }
 function sText(parts) { return parts.map(function (p) { return p[0]; }).join(' ') + '.'; }
 function words(parts) { var o = []; parts.forEach(function (p) { p[0].split(' ').forEach(function (w) { o.push(w); }); }); return o; }
 function noRoman(parts) { return !words(parts).some(function (w) { return w.length > 1 && w === w.toUpperCase() && /[A-Z]/.test(w); }); }
@@ -919,14 +930,14 @@ function joinParts(parts) { return parts.map(function (p) { return p[0]; }).join
 function isEarly() { return !!(S && S.learner && S.learner.early); }
 function fsBank(kind) {
   var all;
-  if (isEarly()) all = (enquiry() === 'monarchy' ? ES_BUILD3_MON : ES_BUILD3).concat(kind === 'action' ? [] : FS_BE_EARLY).map(function (b) { return { parts: b.parts, pic: b.pic, extra: b.extra }; });
+  if (isEarly()) all = byEnq(ES_BUILD3, ES_BUILD3_MON, ES_BUILD3_TB).concat(kind === 'action' ? [] : FS_BE_EARLY).map(function (b) { return { parts: b.parts, pic: b.pic, extra: b.extra }; });
   else all = bank().map(function (p) { return { parts: p }; });
   if (!kind) return all;
   return all.filter(function (x) { var be = !!verbKind(x.parts[roleIdx(x.parts, 'doing')][0]); return kind === 'being' ? be : !be; });
 }
 function fsSV() {
-  if (isEarly() || enquiry() !== 'monarchy') return (enquiry() === 'monarchy' ? ES_BUILD_MON : ES_BUILD).map(function (b) { return { parts: [[b.who, 'who'], [b.doing, 'doing']], extra: [b.wrong, 'doing'], pic: isEarly() ? b.pic : null }; });
-  return MON_SV.map(function (b) { return { parts: [[b.who, 'who'], [b.doing, 'doing']], extra: [b.wrong, 'doing'] }; });
+  if (isEarly() || enquiry() === 'ocean') return byEnq(ES_BUILD, ES_BUILD_MON, ES_BUILD_TB).map(function (b) { return { parts: [[b.who, 'who'], [b.doing, 'doing']], extra: [b.wrong, 'doing'], pic: isEarly() ? b.pic : null }; });
+  return byEnq(null, MON_SV, TB_SV).map(function (b) { return { parts: [[b.who, 'who'], [b.doing, 'doing']], extra: [b.wrong, 'doing'] }; });
 }
 function tapItem(s, asks, vq) { return { engine: 'tapRole', label: sText(s.parts), data: { parts: s.parts, pic: s.pic, asks: asks, vq: vq } }; }
 function pickPart(s, role) {
@@ -1056,7 +1067,7 @@ var GEN = {
     return { engine: 'missing', label: sText(parts), data: { words: shown, at: at, answer: removed, options: opts, full: sText(parts) } };
   },
   pickSpell: function (gap) {
-    var w = pick(gap.words), c = CEW[w], frame = pick(c.f);
+    var w = pick(gap.words), c = CEW[w], frame = pick(enquiry() === 'tudor' && c.tb ? c.tb : c.f);
     var opts = [{ t: capIfStart(frame, w), ok: true }].concat(c.wrong.map(function (x) { return { t: capIfStart(frame, x), ok: false }; }));
     return { engine: 'choose', label: w + ': ' + frame, data: { prompt: 'Which spelling is right?', frame: frame, fillWord: capIfStart(frame, w), options: opts } };
   },
@@ -1069,28 +1080,28 @@ var GEN = {
   grapheme: function () { return graphemeItem(pick(OR_UR_ER), ['or', 'ur', 'er']); },
   thwh: function () { var g = pick(TH_WH); return graphemeItem(g, g.g === 'th' ? ['th', 'f', 'v'] : ['wh', 'w', 'h']); },
   suffix: function () {
-    var s = pick(ED), r = s.root, endsTD = /[td]$/.test(r);
+    var s = pick(fresh(ED)), r = s.root, endsTD = /[td]$/.test(r);
     var wrong = endsTD ? [r + 'id', r + 'ud'] : [r + 't', r + 'd'];
     var right = r + 'ed';
     return { engine: 'choose', label: right + ': ' + s.f, data: { prompt: 'Add -ed. Which one is right?', frame: s.f, fillWord: right,
       options: [{ t: right, ok: true }, { t: wrong[0], ok: false }, { t: wrong[1], ok: false }], why: '-ed is always spelled e d, even when it sounds like t or id.' } };
   },
   tense: function () {
-    var t = pick(TENSE), right = capIfStart(t.f, t.a);
+    var t = pick(fresh(TENSE)), right = capIfStart(t.f, t.a);
     return { engine: 'choose', label: t.a + ': ' + t.f, data: { prompt: 'This happened yesterday. Which word keeps it in the past?', frame: t.f, fillWord: right,
       options: [{ t: right, ok: true }].concat(t.w.map(function (x) { return { t: capIfStart(t.f, x), ok: false }; })),
       why: 'It already happened, so we use the past tense.' } };
   },
   // -ed that sounds like t (jumped, looked): the wrong choices always include the t spelling
   suffixT: function () {
-    var s = pick(ED.filter(function (x) { return /(p|k|s|sh|ch|f|x|gh)$/.test(x.root); })), r = s.root, right = r + 'ed';
+    var s = pick(fresh(ED).filter(function (x) { return /(p|k|s|sh|ch|f|x|gh)$/.test(x.root); })), r = s.root, right = r + 'ed';
     var wrong = [r + 't', pick([r + 'd', r.replace(/ck$/, 'k') + 't'].filter(function (w) { return w !== r + 't' && w !== right; }))];
     return { engine: 'choose', label: right + ': ' + s.f, data: { prompt: 'Add -ed. Which one is right?', frame: s.f, fillWord: right,
       options: [{ t: right, ok: true }, { t: wrong[0], ok: false }, { t: wrong[1], ok: false }],
       why: "It sounds like 't' at the end, but we always write e d: " + right + '.' } };
   },
   contraction: function () {
-    var c = pick(CONTRACTIONS);
+    var c = pick(fresh(CONTRACTIONS));
     return { engine: 'choose', label: c.c + ': ' + c.f, data: { prompt: 'Which one has the apostrophe in the right place?', frame: c.f, fillWord: capIfStart(c.f, c.c),
       options: [{ t: capIfStart(c.f, c.c), ok: true }].concat(c.w.map(function (x) { return { t: capIfStart(c.f, x), ok: false }; })),
       why: 'The apostrophe goes where the missing letter was.' } };
@@ -1106,7 +1117,7 @@ var GEN = {
       options: [{ t: w.pic, ok: true }].concat(others.map(function (o) { return { t: o.pic, ok: false }; })) } };
   },
   esBuild: function () {
-    var b = pick(enquiry() === 'monarchy' ? ES_BUILD_MON : ES_BUILD);
+    var b = pick(byEnq(ES_BUILD, ES_BUILD_MON, ES_BUILD_TB));
     return { engine: 'build', label: b.who + ' ' + b.doing + '.', data: { prompt: 'Look at the picture. Build the sentence.', pic: b.pic, parts: [[b.who, 'who'], [b.doing, 'doing']], extra: [[b.wrong, 'doing']] } };
   },
   esSounds: function () {
@@ -1116,7 +1127,7 @@ var GEN = {
     return it;
   },
   esBuild3: function () {
-    var b = pick(enquiry() === 'monarchy' ? ES_BUILD3_MON : ES_BUILD3);
+    var b = pick(byEnq(ES_BUILD3, ES_BUILD3_MON, ES_BUILD3_TB));
     return { engine: 'build', label: b.parts.map(function (p) { return p[0]; }).join(' ') + '.', data: { prompt: 'Look at the picture. Build the sentence.', pic: b.pic, parts: b.parts, extra: [b.extra] } };
   },
   esSpell2: function () {
@@ -1135,7 +1146,7 @@ function graphemeItem(g, options) {
   return { engine: 'choose', label: g.w, data: { prompt: 'Which sounds fill the gap?', pic: g.pic, gblank: [before, after],
     options: options.map(function (o) { return { t: o, ok: o === g.g }; }), fill: g.w } };
 }
-function vocab() { return enquiry() === 'monarchy' ? ES_VOCAB_MON : ES_VOCAB; }
+function vocab() { return byEnq(ES_VOCAB, ES_VOCAB_MON, ES_VOCAB_TB); }
 
 /* =====================================================================
    CONTENT (edit these lists to change what learners practise)
@@ -1199,6 +1210,46 @@ var MONARCHY = [
   'The bells/who|rang/doing|in the city/where',
   'The guards/who|stood/doing|by the gate/where'
 ];
+// Tudor Bristol (from Mon 7 Dec 2026, Term 2 Weeks 6 and 7): trade and the quay, merchants and cargo, the Red Lodge,
+// harvest, Shakespeare, rich and poor, and the queen's visit in 1574. No enclosure (parked for the local history study).
+var TUDOR = [
+  'Bristol/who|was/doing|a rich city/what',
+  'The merchants/who|sold/doing|cloth and wool/what',
+  'The ships/who|sailed/doing|up the River Avon/where',
+  'John Cabot/who|sailed/doing|from Bristol/where|in 1497/when',
+  'The sailors/who|rolled/doing|the barrels/what|along the quay/where',
+  'The merchant/who|counted/doing|his gold coins/what',
+  'The cook/who|added/doing|saffron/what|to the stew/where',
+  'The traders/who|weighed/doing|the spices/what|carefully/how',
+  'The fishermen/who|caught/doing|salmon/what|in the river/where',
+  'The quay/who|was/doing|busy and noisy/describe',
+  'The streets/who|were/doing|narrow and dark/describe',
+  'The Red Lodge/who|had/doing|a knot garden/what',
+  'John Young/who|built/doing|the Red Lodge/what',
+  'The rich family/who|lived/doing|in a grand house/where',
+  'The farmers/who|gathered/doing|the harvest/what',
+  'The workers/who|polished/doing|the High Cross/what',
+  'The queen/who|watched/doing|a pretend battle/what|on the river/where',
+  'The mayor/who|welcomed/doing|the queen/what|at the gate/where',
+  'The actors/who|performed/doing|a play/what|in the inn yard/where',
+  'Shakespeare/who|wrote/doing|many plays/what',
+  'The boy actors/who|wore/doing|long dresses/what',
+  'The apothecary/who|mixed/doing|herbs/what|in a bowl/where',
+  'The ship/who|was/doing|full of silk/describe',
+  'The barrels/who|were/doing|heavy/describe',
+  'The merchant/who|had/doing|three ships/what',
+  'The market/who|was/doing|full of people/describe',
+  'The girl/who|carried/doing|a basket of apples/what',
+  'The horses/who|pulled/doing|the carts/what|up the hill/where',
+  'The children/who|played/doing|happily/how|by the river/where',
+  'The almshouse/who|was/doing|warm and dry/describe',
+  'The ships/who|came/doing|from Spain and France/where',
+  'The merchants/who|were/doing|rich/describe',
+  'Queen Elizabeth/who|stayed/doing|in Bristol/where|for a week/when',
+  'The gulls/who|circled/doing|over the harbour/where',
+  'The traders/who|shouted/doing|loudly/how|in the market/where',
+  'The poor/who|had/doing|very little food/what'
+];
 // Full stops ladder Step 4: subject + verb sentences with one verb that does not make sense
 var MON_SV = [
   { who: 'The crowd', doing: 'cheered', wrong: 'barked' }, { who: 'The soldiers', doing: 'marched', wrong: 'melted' },
@@ -1207,6 +1258,14 @@ var MON_SV = [
   { who: 'The horses', doing: 'trotted', wrong: 'sang' }, { who: 'The flags', doing: 'waved', wrong: 'ate' },
   { who: 'The gates', doing: 'opened', wrong: 'ran' }, { who: 'The people', doing: 'waited', wrong: 'rusted' },
   { who: 'The trumpets', doing: 'sounded', wrong: 'slept' }, { who: 'The cooks', doing: 'worked', wrong: 'flew' }
+];
+var TB_SV = [
+  { who: 'The merchants', doing: 'traded', wrong: 'hatched' }, { who: 'The sailors', doing: 'rowed', wrong: 'melted' },
+  { who: 'The actors', doing: 'bowed', wrong: 'rusted' }, { who: 'The farmers', doing: 'worked', wrong: 'barked' },
+  { who: 'The bells', doing: 'rang', wrong: 'ate' }, { who: 'The ship', doing: 'sailed', wrong: 'giggled' },
+  { who: 'The crowd', doing: 'clapped', wrong: 'swam' }, { who: 'The queen', doing: 'waved', wrong: 'hatched' },
+  { who: 'The cook', doing: 'stirred', wrong: 'flew' }, { who: 'The children', doing: 'played', wrong: 'rusted' },
+  { who: 'The gulls', doing: 'squawked', wrong: 'read' }, { who: 'The traders', doing: 'shouted', wrong: 'melted' }
 ];
 // Full stops ladder Step 3 for earlier stage learners: being and having verbs with pictures
 var FS_BE_EARLY = [
@@ -1221,23 +1280,23 @@ var FS_BE_EARLY = [
 ];
 // Common exception words: wrong spellings to choose from and sentences (___ = the word)
 var CEW = {
-  after: { wrong: ['aftr', 'arfter'], f: ['Finn went home ___ tea.', 'The sky turned pink ___ the sun set.', 'The crowd cheered ___ the king spoke.'] },
-  said: { wrong: ['sed', 'sayd'], f: ['"Look at the sea," ___ Grandad.', '"Hello," ___ the queen.'] },
-  was: { wrong: ['wos', 'woz'], f: ['The sea ___ calm.', 'The crown ___ heavy.'] },
-  were: { wrong: ['wer', 'whir'], f: ['The waves ___ big.', 'The streets ___ muddy.'] },
-  they: { wrong: ['thay', 'thae'], f: ['The gulls called as ___ flew.', 'The people cheered when ___ saw the queen.'] },
-  could: { wrong: ['cud', 'cood'], f: ['Finn ___ see the lighthouse.', 'The king ___ make the laws.'] },
-  there: { wrong: ['ther', 'thair'], f: ['___ was a crab on the rock.', '___ was a feast in the palace.'] },
-  because: { wrong: ['becos', 'becuz'], f: ['Finn smiled ___ he found a shell.', 'The people cheered ___ the queen was coming.'] },
-  water: { wrong: ['worter', 'wotter'], f: ['The ___ was cold.', 'The ship sailed across the ___.'] },
-  would: { wrong: ['wud', 'wuld'], f: ['Grandad said it ___ be sunny.', 'The queen said she ___ visit Bristol.'] },
-  should: { wrong: ['shud', 'shoud'], f: ['"You ___ wear a hat," said Grandad.', '"We ___ paint the gates," said the workers.'] },
-  have: { wrong: ['hav', 'haf'], f: ['We ___ a little boat.', 'Kings and queens ___ crowns.'] },
-  are: { wrong: ['ar', 'aar'], f: ['The shells ___ pretty.', 'The jewels ___ shiny.'] },
-  one: { wrong: ['wun', 'won'], f: ['Finn found ___ shell.', 'The king had ___ gold crown.'] },
-  what: { wrong: ['wot', 'whot'], f: ['"___ is that?" asked Finn.', '"___ a big palace!" said the boy.'] },
-  know: { wrong: ['no', 'noe'], f: ['"I ___ where the crabs hide," said Finn.', '"I ___ the queen is coming," said the girl.'] },
-  when: { wrong: ['wen', 'whne'], f: ['Finn ran home ___ it got dark.', 'The crowd cheered ___ the queen arrived.'] }
+  after: { wrong: ['aftr', 'arfter'], f: ['Finn went home ___ tea.', 'The sky turned pink ___ the sun set.', 'The crowd cheered ___ the king spoke.'], tb: ['The ship came home ___ a long trip.', 'The farmers rested ___ the harvest.'] },
+  said: { wrong: ['sed', 'sayd'], f: ['"Look at the sea," ___ Grandad.', '"Hello," ___ the queen.'], tb: ['"Welcome to Bristol," ___ the mayor.', '"Fresh fish!" ___ the trader.'] },
+  was: { wrong: ['wos', 'woz'], f: ['The sea ___ calm.', 'The crown ___ heavy.'], tb: ['The quay ___ busy.', 'Bristol ___ a rich city.'] },
+  were: { wrong: ['wer', 'whir'], f: ['The waves ___ big.', 'The streets ___ muddy.'], tb: ['The barrels ___ heavy.', 'The streets ___ narrow.'] },
+  they: { wrong: ['thay', 'thae'], f: ['The gulls called as ___ flew.', 'The people cheered when ___ saw the queen.'], tb: ['The sailors sang as ___ worked.', 'The actors bowed when ___ finished.'] },
+  could: { wrong: ['cud', 'cood'], f: ['Finn ___ see the lighthouse.', 'The king ___ make the laws.'], tb: ['The merchant ___ smell the spices.', 'Joan ___ see the ship.'] },
+  there: { wrong: ['ther', 'thair'], f: ['___ was a crab on the rock.', '___ was a feast in the palace.'], tb: ['___ were ships on the river.', '___ was a knot garden at the Red Lodge.'] },
+  because: { wrong: ['becos', 'becuz'], f: ['Finn smiled ___ he found a shell.', 'The people cheered ___ the queen was coming.'], tb: ['Bristol was rich ___ of its ships.', 'The crowd clapped ___ the play was funny.'] },
+  water: { wrong: ['worter', 'wotter'], f: ['The ___ was cold.', 'The ship sailed across the ___.'], tb: ['Nell carried ___ from the well.', 'The ship floated on the ___.'] },
+  would: { wrong: ['wud', 'wuld'], f: ['Grandad said it ___ be sunny.', 'The queen said she ___ visit Bristol.'], tb: ['The merchant said his ship ___ come home soon.', 'Joan said she ___ help with the harvest.'] },
+  should: { wrong: ['shud', 'shoud'], f: ['"You ___ wear a hat," said Grandad.', '"We ___ paint the gates," said the workers.'], tb: ['"We ___ sand the streets," said the mayor.', '"You ___ learn your lines," said the actor.'] },
+  have: { wrong: ['hav', 'haf'], f: ['We ___ a little boat.', 'Kings and queens ___ crowns.'], tb: ['"We ___ silk and spices," said the merchant.', '"I ___ three ships," said the merchant.'] },
+  are: { wrong: ['ar', 'aar'], f: ['The shells ___ pretty.', 'The jewels ___ shiny.'], tb: ['"These spices ___ precious," said the trader.', 'The barrels ___ full of wine.'] },
+  one: { wrong: ['wun', 'won'], f: ['Finn found ___ shell.', 'The king had ___ gold crown.'], tb: ['The merchant had ___ big ship.', 'Ned had ___ line in the play.'] },
+  what: { wrong: ['wot', 'whot'], f: ['"___ is that?" asked Finn.', '"___ a big palace!" said the boy.'], tb: ['"___ is in the barrel?" asked Joan.', '"___ a big ship!" said Ned.'] },
+  know: { wrong: ['no', 'noe'], f: ['"I ___ where the crabs hide," said Finn.', '"I ___ the queen is coming," said the girl.'], tb: ['"I ___ the ship is coming," said Joan.', '"I ___ all my lines," said Ned.'] },
+  when: { wrong: ['wen', 'whne'], f: ['Finn ran home ___ it got dark.', 'The crowd cheered ___ the queen arrived.'], tb: ['The bells rang ___ the queen came.', 'The crowd cheered ___ the ship came home.'] }
 };
 var OR_UR_ER = [
   { pic: '🏄', w: 'surf', g: 'ur' }, { pic: '🌽', w: 'corn', g: 'or' }, { pic: '🍴', w: 'fork', g: 'or' },
@@ -1269,7 +1328,18 @@ var ED = [
   { root: 'laugh', f: 'Grandad ___ at the funny crab.' }, { root: 'pack', f: 'Finn ___ his bag for the beach.' },
   { root: 'bump', f: 'The boat ___ against the pier.' }, { root: 'rush', f: 'The people ___ to the city gates.' },
   { root: 'march', f: 'The soldiers ___ through Bristol.' }, { root: 'dress', f: 'The queen ___ in a long red gown.' },
-  { root: 'park', f: 'Grandad ___ the car by the harbour.' }, { root: 'watch', f: 'Finn ___ the sun go down.' }
+  { root: 'park', f: 'Grandad ___ the car by the harbour.' }, { root: 'watch', f: 'Finn ___ the sun go down.' },
+  // Tudor Bristol (e: 'tudor' = used on their own from 7 Dec)
+  { root: 'unpack', f: 'The sailors ___ the barrels of wine.', e: 'tudor' }, { root: 'wash', f: 'Nell ___ the cloth in the river.', e: 'tudor' },
+  { root: 'pick', f: 'The children ___ apples at harvest time.', e: 'tudor' }, { root: 'march', f: 'The guards ___ along the quay.', e: 'tudor' },
+  { root: 'cook', f: 'The cook ___ the fish in a big pot.', e: 'tudor' }, { root: 'mix', f: 'The apothecary ___ the herbs in a bowl.', e: 'tudor' },
+  { root: 'stitch', f: 'The tailor ___ the silk gown.', e: 'tudor' }, { root: 'lock', f: 'The merchant ___ his gold in a chest.', e: 'tudor' },
+  { root: 'laugh', f: 'The crowd ___ at the play.', e: 'tudor' }, { root: 'stack', f: 'The sailors ___ the barrels on the quay.', e: 'tudor' },
+  { root: 'dress', f: 'The boy actor ___ as a queen.', e: 'tudor' }, { root: 'pass', f: 'The ship ___ under Bristol Bridge.', e: 'tudor' },
+  { root: 'fish', f: 'The men ___ for salmon in the river.', e: 'tudor' }, { root: 'watch', f: 'The queen ___ the boats on the river.', e: 'tudor' },
+  { root: 'count', f: 'The merchant ___ his silver coins.', e: 'tudor' }, { root: 'load', f: 'The sailors ___ the cloth onto the ship.', e: 'tudor' },
+  { root: 'plant', f: 'The gardener ___ herbs in the knot garden.', e: 'tudor' }, { root: 'sail', f: 'John Cabot ___ away from Bristol.', e: 'tudor' },
+  { root: 'gather', f: 'The farmers ___ the harvest.', e: 'tudor' }, { root: 'clean', f: 'The workers ___ the city gates.', e: 'tudor' }
 ];
 // Past tense: the sentence happened in the past; a = right word, w = wrong choices (present tense or made-up past)
 var TENSE = [
@@ -1292,7 +1362,25 @@ var TENSE = [
   { f: 'The people ___ for the queen.', a: 'cheered', w: ['cheer', 'cheering'] },
   { f: 'The queen ___ a horse through the gates.', a: 'rode', w: ['rides', 'rided'] },
   { f: 'Henry ___ many ships.', a: 'built', w: ['builds', 'builded'] },
-  { f: 'The workers ___ the city gates.', a: 'painted', w: ['paint', 'painting'] }
+  { f: 'The workers ___ the city gates.', a: 'painted', w: ['paint', 'painting'] },
+  // Tudor Bristol (e: 'tudor' = used on their own from 7 Dec)
+  { f: 'The ship ___ into Bristol with wine.', a: 'came', w: ['comes', 'comed'], e: 'tudor' },
+  { f: 'The merchant ___ silk to a rich lady.', a: 'sold', w: ['sells', 'selled'], e: 'tudor' },
+  { f: 'The sailors ___ the heavy barrels.', a: 'carried', w: ['carry', 'carryed'], e: 'tudor' },
+  { f: 'Shakespeare ___ many plays.', a: 'wrote', w: ['writes', 'writed'], e: 'tudor' },
+  { f: 'The farmers ___ the wheat at harvest.', a: 'cut', w: ['cuts', 'cutted'], e: 'tudor' },
+  { f: 'The family ___ pottage for supper.', a: 'ate', w: ['eats', 'eated'], e: 'tudor' },
+  { f: 'The queen ___ in Bristol for a week.', a: 'stayed', w: ['stays', 'staying'], e: 'tudor' },
+  { f: 'John Cabot ___ away from Bristol on the Matthew.', a: 'sailed', w: ['sails', 'sailing'], e: 'tudor' },
+  { f: 'The mayor ___ the queen a purse of gold.', a: 'gave', w: ['gives', 'gived'], e: 'tudor' },
+  { f: 'The workers ___ sand on the muddy streets.', a: 'threw', w: ['throw', 'throwed'], e: 'tudor' },
+  { f: 'The boy actor ___ a long dress.', a: 'wore', w: ['wears', 'weared'], e: 'tudor' },
+  { f: 'The crowd ___ a pretend battle on the river.', a: 'saw', w: ['sees', 'seed'], e: 'tudor' },
+  { f: 'John Young ___ the Red Lodge.', a: 'built', w: ['builds', 'builded'], e: 'tudor' },
+  { f: 'The bells ___ when the queen arrived.', a: 'rang', w: ['ring', 'ringed'], e: 'tudor' },
+  { f: 'The poor ___ for help at the almshouse.', a: 'asked', w: ['ask', 'asking'], e: 'tudor' },
+  { f: 'The traders ___ in the busy market.', a: 'shouted', w: ['shout', 'shouting'], e: 'tudor' },
+  { f: 'The fishermen ___ salmon in the river.', a: 'caught', w: ['catch', 'catched'], e: 'tudor' }
 ];
 var CONTRACTIONS = [
   { c: "didn't", w: ['didnt', "did'nt"], f: 'Finn ___ want to go home.' },
@@ -1301,7 +1389,14 @@ var CONTRACTIONS = [
   { c: "I'm", w: ['Im', "I'am"], f: '"___ cold," said Finn.' },
   { c: "wasn't", w: ['wasnt', "was'nt"], f: 'The sea ___ rough today.' },
   { c: "couldn't", w: ['couldnt', "could'nt"], f: 'Finn ___ find his shell.' },
-  { c: "isn't", w: ['isnt', "is'nt"], f: 'The crown ___ light.' }
+  { c: "isn't", w: ['isnt', "is'nt"], f: 'The crown ___ light.' },
+  { c: "didn't", w: ['didnt', "did'nt"], f: 'The ship ___ come home today.', e: 'tudor' },
+  { c: "can't", w: ['cant', "ca'nt"], f: '"I ___ lift this barrel," said Ned.', e: 'tudor' },
+  { c: "don't", w: ['dont', "do'nt"], f: '"___ drop the spices," said the merchant.', e: 'tudor' },
+  { c: "I'm", w: ['Im', "I'am"], f: '"___ the mayor of Bristol," he said.', e: 'tudor' },
+  { c: "wasn't", w: ['wasnt', "was'nt"], f: 'The river ___ deep today.', e: 'tudor' },
+  { c: "couldn't", w: ['couldnt', "could'nt"], f: 'Joan ___ see the ship.', e: 'tudor' },
+  { c: "isn't", w: ['isnt', "is'nt"], f: 'The silk ___ cheap.', e: 'tudor' }
 ];
 // Earlier stage learner: words with graphemes ('-' between graphemes, a_e for split digraphs)
 var ES_VOCAB = [
@@ -1318,6 +1413,13 @@ var ES_VOCAB_MON = [
   { w: 'ring', g: 'r-i-ng', pic: '💍' }, { w: 'cake', g: 'c-a_e-k', pic: '🎂' }, { w: 'gold', g: 'g-o-l-d', pic: '🥇' },
   { w: 'ship', g: 'sh-i-p', pic: '🚢' }, { w: 'gate', g: 'g-a_e-t', pic: '🚪' }, { w: 'road', g: 'r-oa-d', pic: '🛣️' },
   { w: 'drum', g: 'd-r-u-m', pic: '🥁' }, { w: 'cheer', g: 'ch-ee-r', pic: '🙌' }
+];
+var ES_VOCAB_TB = [
+  { w: 'ship', g: 'sh-i-p', pic: '⛵' }, { w: 'fish', g: 'f-i-sh', pic: '🐟' }, { w: 'coin', g: 'c-oi-n', pic: '💰' },
+  { w: 'bell', g: 'b-e-ll', pic: '🔔' }, { w: 'horse', g: 'h-or-se', pic: '🐴' }, { w: 'map', g: 'm-a-p', pic: '🗺️' },
+  { w: 'bread', g: 'b-r-ea-d', pic: '🍞' }, { w: 'cheese', g: 'ch-ee-se', pic: '🧀' }, { w: 'queen', g: 'qu-ee-n', pic: '👸' },
+  { w: 'wheat', g: 'wh-ea-t', pic: '🌾' }, { w: 'church', g: 'ch-ur-ch', pic: '⛪' },
+  { w: 'mask', g: 'm-a-s-k', pic: '🎭' }, { w: 'herb', g: 'h-er-b', pic: '🌿' }, { w: 'pot', g: 'p-o-t', pic: '🍲' }
 ];
 // Earlier stage step up (from 23 Nov 2026). Sounds from the ULS assessment gaps; each family is the set of choices shown.
 var ES_FAM = { a: ['ai', 'oa', 'ar'], u: ['ur', 'er', 'or'], e: ['ear', 'ure', 'air'] };
@@ -1364,6 +1466,20 @@ var ES_BUILD3_MON = [
   { pic: '💃', parts: [['The queen', 'who'], ['dances', 'doing'], ['in the hall', 'where']], extra: ['in the sea', 'where'] },
   { pic: '💂', parts: [['The guards', 'who'], ['stand', 'doing'], ['by the gate', 'where']], extra: ['swim', 'doing'] }
 ];
+// Tudor Bristol picture sentences (from 7 Dec): plenty of ar, ur and er and adjacent consonants (Monkey's 4 Dec data)
+var ES_BUILD3_TB = [
+  { pic: '⛵', parts: [['The ship', 'who'], ['sails', 'doing'], ['to the dock', 'where']], extra: ['to the moon', 'where'] },
+  { pic: '🐟', parts: [['The man', 'who'], ['sells', 'doing'], ['fresh fish', 'what']], extra: ['sings', 'doing'] },
+  { pic: '🌾', parts: [['The farmer', 'who'], ['cuts', 'doing'], ['the corn', 'what']], extra: ['the cloud', 'what'] },
+  { pic: '🎭', parts: [['The actor', 'who'], ['stands', 'doing'], ['on the stage', 'where']], extra: ['in the sea', 'where'] },
+  { pic: '🔔', parts: [['The bells', 'who'], ['ring', 'doing'], ['in the church', 'where']], extra: ['swim', 'doing'] },
+  { pic: '💰', parts: [['The merchant', 'who'], ['counts', 'doing'], ['his gold', 'what']], extra: ['his socks', 'what'] },
+  { pic: '🌿', parts: [['Nell', 'who'], ['picks', 'doing'], ['the herbs', 'what']], extra: ['the stars', 'what'] },
+  { pic: '🐴', parts: [['The horse', 'who'], ['pulls', 'doing'], ['the cart', 'what']], extra: ['the shark', 'what'] },
+  { pic: '👸', parts: [['The queen', 'who'], ['visits', 'doing'], ['Bristol', 'where']], extra: ['jumps', 'doing'] },
+  { pic: '🍞', parts: [['Meg', 'who'], ['eats', 'doing'], ['brown bread', 'what']], extra: ['a red car', 'what'] },
+  { pic: '🌳', parts: [['The children', 'who'], ['play', 'doing'], ['in the garden', 'where']], extra: ['under the sea', 'where'] }
+];
 var ES_BUILD = [
   { pic: '🐟', who: 'The fish', doing: 'swims', wrong: 'sleeps' }, { pic: '🦀', who: 'The crab', doing: 'digs', wrong: 'sings' },
   { pic: '🐦', who: 'The bird', doing: 'flies', wrong: 'swims' }, { pic: '☀️', who: 'The sun', doing: 'shines', wrong: 'runs' },
@@ -1377,6 +1493,13 @@ var ES_BUILD_MON = [
   { pic: '🐴', who: 'The horse', doing: 'trots', wrong: 'sings' }, { pic: '🎺', who: 'The band', doing: 'plays', wrong: 'sleeps' },
   { pic: '🙌', who: 'The crowd', doing: 'cheers', wrong: 'digs' }, { pic: '🚢', who: 'The ship', doing: 'sails', wrong: 'runs' }
 ];
+var ES_BUILD_TB = [
+  { pic: '⛵', who: 'The ship', doing: 'sails', wrong: 'sleeps' }, { pic: '🐟', who: 'The fish', doing: 'swims', wrong: 'sings' },
+  { pic: '🔔', who: 'The bell', doing: 'rings', wrong: 'runs' }, { pic: '🎭', who: 'The actor', doing: 'bows', wrong: 'barks' },
+  { pic: '🐴', who: 'The horse', doing: 'trots', wrong: 'swims' }, { pic: '🌾', who: 'The farmer', doing: 'digs', wrong: 'flies' },
+  { pic: '👸', who: 'The queen', doing: 'waves', wrong: 'barks' }, { pic: '💰', who: 'The merchant', doing: 'counts', wrong: 'quacks' },
+  { pic: '👏', who: 'The crowd', doing: 'claps', wrong: 'swims' }, { pic: '🐦', who: 'The gull', doing: 'calls', wrong: 'reads' }
+];
 
 /* ---------------- adults panel (press and hold the title) ---------------- */
 var adults = document.getElementById('adults'), holdT = null, taps = 0, tapT = null;
@@ -1385,7 +1508,7 @@ function openAdults() {
   document.getElementById('aQueue').textContent = 'Answers waiting to send on this iPad: ' + outbox().length;
   document.getElementById('aEnq').value = sget('enq', 'auto');
   var fo = sget('fsStep', null); document.getElementById('aFs').value = fo && fo.d === todayStr() ? String(fo.n) : 'auto';
-  document.getElementById('aMsg').textContent = 'Writing ladder now: ' + (fsStepToday() ? 'Step ' + fsStepToday() + ' (' + FS_STEPS[fsStepToday()].title + ')' : 'not started') + '. Enquiry words now: ' + (enquiry() === 'monarchy' ? 'Monarchy and Tudor Bristol' : 'Ocean Meets Sky');
+  document.getElementById('aMsg').textContent = 'Writing ladder now: ' + (fsStepToday() ? 'Step ' + fsStepToday() + ' (' + FS_STEPS[fsStepToday()].title + ')' : 'not started') + '. Enquiry words now: ' + ENQ_NAMES[enquiry()];
   adults.classList.add('open');
 }
 title.addEventListener('touchstart', function () { holdT = setTimeout(openAdults, 1200); }, { passive: true });
