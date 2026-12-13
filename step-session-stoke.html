@@ -184,7 +184,8 @@ ICON_SVG.aardvark = '<svg viewBox="0 0 100 100" width="1em" height="1em" aria-hi
    (or the file is called step-session-stoke.html). The button under the pictures switches class.
    Stoke sends nothing (no Sheet yet): its summaries are copied onto the paper record sheet.
    plan: a class's own timetable for a week (Monday -> the five sessions, Monday to Friday, as [step, session]).
-   Stoke started late, so it has two catch-up weeks: Steps 1 and 2 (w/c 7 Dec), then Steps 3 and 4 (w/c 14 Dec). */
+   Stoke started late, so it has catch-up weeks (Steps 1 and 2, then Steps 3 and 4). On 13 Dec 2026 both classes' sessions
+   moved back a week: w/c 14 Dec repeats last week's Tuesday to Friday on Monday to Thursday, with the next step's Meet it on Friday. */
 /* the same settings as FORM in build-it.html (the Setup tab, cell A3) */
 var CLASSES = {
   Perretts: {
@@ -193,7 +194,10 @@ var CLASSES = {
   { name: 'Rhino', code: 'RHI', icon: '🦏' }, { name: 'Kangaroo', code: 'KAN', icon: '🦘' }, { name: 'F1 car', code: 'CAR', icon: '🏎️' },
   { name: 'Manta ray', code: 'RAY', icon: 'svg:manta' }, { name: 'Monkey', code: 'MKY', icon: '🐒', early: true }, { name: 'Xeme', code: 'XEM', icon: 'svg:xeme' }
     ],
-    plan: {}
+    plan: {
+      /* 13 Dec 2026: last week's Tuesday to Friday moved to Monday to Thursday, then a Step 4 taster on Friday */
+      '2026-12-14': [[3, 'practise'], [3, 'paper'], [3, 'use'], [3, 'show'], [4, 'meet']]
+    }
   },
   Stoke: {
     form: null,
@@ -203,7 +207,10 @@ var CLASSES = {
     ],
     plan: {
       '2026-12-07': [[1, 'meet'], [1, 'paper'], [2, 'meet'], [2, 'use'], [2, 'show']],
-      '2026-12-14': [[3, 'meet'], [3, 'paper'], [4, 'meet'], [4, 'use'], [4, 'show']]
+      /* 13 Dec 2026: last week's Tuesday to Friday moved to Monday to Thursday, then a Step 3 taster on Friday */
+      '2026-12-14': [[1, 'paper'], [2, 'meet'], [2, 'use'], [2, 'show'], [3, 'meet']],
+      /* four day week (Monday is not a session day): Step 3 Meet it was on Fri 18 Dec */
+      '2027-01-04': [[3, 'paper'], [3, 'paper'], [4, 'meet'], [4, 'use'], [4, 'show']]
     }
   }
 };
@@ -214,9 +221,10 @@ var WEEK_PLAN = CLASSES[CLASS].plan;
 document.title = 'Step session ' + CLASS;
 
 /* ---------------- calendar: the same Mondays as FS_WEEKS in build-it.html ---------------- */
-var FS_WEEKS = ['2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14', '2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25', '2027-02-01', '2027-02-08', '2027-02-22', '2027-03-01'];
+var FS_WEEKS = ['2026-11-23', '2026-11-30', '2026-12-07', '2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25', '2027-02-01', '2027-02-08', '2027-02-22', '2027-03-01', '2027-03-08'];
+/* 13 Dec 2026: everything moved back a week. Step 3 stays on for w/c 14 Dec, Step 4 starts 4 Jan, Step 12 on 8 Mar. */
 /* weeks with fewer than five teaching days: Monday of the week -> the weekdays taught (1 = Monday ... 5 = Friday) */
-var SHORT_WEEKS = { '2026-11-23': [2, 3, 4, 5], '2026-11-30': [2, 3, 4, 5] };
+var SHORT_WEEKS = { '2026-11-23': [2, 3, 4, 5], '2026-11-30': [2, 3, 4, 5], '2027-01-04': [2, 3, 4, 5] };
 var DAY_KEYS = ['meet', 'practise', 'paper', 'use', 'show'];
 var DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -503,7 +511,7 @@ function plan() {
   if (wp && !OV.day && !OV.step) {
     var k = (wd >= 1 && wd <= 5) ? wd - 1 : wp.length - 1, e = wp[Math.min(k, wp.length - 1)];
     var steps = []; wp.forEach(function (x) { if (steps.indexOf(x[0]) < 0) steps.push(x[0]); });
-    var cnote = CLASS + ' catch-up week: Steps ' + steps.join(' and ') + ' this week (Monday to Friday: ' +
+    var cnote = CLASS + ' has its own timetable this week (Monday to Friday: ' +
       wp.map(function (x) { return 'Step ' + x[0] + ' ' + STEPS[1].days[x[1]].label; }).join(', ') + ').' +
       ((wd < 1 || wd > 5) ? ' Today is not a session day, so this is Friday’s session.' : '');
     var cprev = [];

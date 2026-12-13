@@ -260,7 +260,8 @@ function gapOf(id) { if (GAPS[id]) return GAPS[id]; var m = /-FS(\d+)$/.exec(id)
 /* The ladder moves on every week, whether or not a learner is secure, so that every learner meets every step on
    the iPad. Each date is the Monday of the week the step starts (Step 1 first). In the holidays the page stays on
    the last step. When Steps 13 onwards are built, add their Mondays to the end of this list. */
-var FS_WEEKS = ['2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14', '2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25', '2027-02-01', '2027-02-08', '2027-02-22', '2027-03-01'];
+var FS_WEEKS = ['2026-11-23', '2026-11-30', '2026-12-07', '2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25', '2027-02-01', '2027-02-08', '2027-02-22', '2027-03-01', '2027-03-08'];
+/* 13 Dec 2026: everything moved back a week. Step 3 stays on for w/c 14 Dec, Step 4 starts 4 Jan, Step 12 on 8 Mar. */
 function fsStepByDate() { var t = todayStr(), n = 0; FS_WEEKS.forEach(function (d, i) { if (t >= d && FS_STEPS[i + 1]) n = i + 1; }); return n; }
 // an adult can choose a different step for today on this iPad (adults panel)
 function fsStepToday() { var o = sget('fsStep', null); return o && o.d === todayStr() && FS_STEPS[o.n] ? o.n : fsStepByDate(); }
