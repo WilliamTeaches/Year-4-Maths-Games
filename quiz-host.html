@@ -23,8 +23,8 @@ body {
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 2vw; min-height: 54px; }
 .bar .brand { font-size: 2vw; display: flex; align-items: center; gap: .6vw; }
 .bar .status { font-size: 1.5vw; opacity: .85; text-align: right; }
-.stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
-.panel { background: #fff; color: var(--ink); border-radius: 2vw; padding: 2.4vw 3vw; width: 100%; max-height: 100%; overflow: hidden;
+.stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 1.2vw 1vw; }
+.panel { background: #fff; color: var(--ink); border-radius: 2vw; padding: 2vw 3vw; width: 100%; max-height: calc(100vh - 235px - 2.4vw); overflow: hidden;
   box-shadow: 0 0 0 .5vw rgba(244,197,66,.9), 0 0 0 1vw rgba(200,16,46,.9); }
 .controls { display: flex; justify-content: flex-end; gap: 1vw; padding-top: 1.4vh; align-items: center; }
 button { font: inherit; cursor: pointer; border: none; border-radius: 1.2vw; padding: 1vw 2vw; font-size: 1.6vw; background: rgba(255,255,255,.15); color: var(--snow); }
@@ -86,14 +86,14 @@ h1 { font-weight: normal; margin: 0; }
 .mk.no .sym { background: #9aa3b2; }
 .mk.wait .sym { background: var(--orange); }
 .mk .val { color: var(--muted); }
-.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(17vw, 1fr)); gap: 1vw; max-height: 52vh; overflow: auto; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(15vw, 1fr)); gap: .8vw; max-height: calc(100vh - 510px); overflow: auto; }
 .tile { border-radius: 1vw; border: .3vw solid #c9d2e3; padding: .5vw; background: #fff; cursor: pointer; text-align: left; color: var(--ink); font-size: 1.3vw; }
 .tile.ok { border-color: var(--green); }
-.tile img { width: 100%; aspect-ratio: 4/3; object-fit: contain; display: block; border-radius: .6vw; background: #fff; }
+.tile img { width: 100%; height: 12vh; object-fit: contain; display: block; border-radius: .6vw; background: #fff; }
 .tile .nm { font-size: 1.5vw; display: flex; justify-content: space-between; gap: .5vw; margin-top: .3vw; }
 .tile .why { color: var(--muted); font-size: 1.2vw; min-height: 1.6vw; }
 .revtop { display: grid; grid-template-columns: 1fr auto; gap: 2vw; align-items: start; }
-.revtop .pic svg, .revtop .pic img { max-height: 28vh; max-width: 30vw; border-radius: 1vw; }
+.revtop .pic svg, .revtop .pic img { max-height: 22vh; max-width: 30vw; border-radius: 1vw; }
 .hint { font-size: 1.2vw; color: var(--muted); }
 /* scores */
 .scores h1 { font-size: 3.6vw; text-align: center; margin-bottom: 1.2vw; }
@@ -125,7 +125,7 @@ h1 { font-weight: normal; margin: 0; }
 <canvas id="snow" aria-hidden="true"></canvas>
 <svg class="lights" id="lights" aria-hidden="true"></svg>
 <div id="app">
-  <div class="bar"><div class="brand"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:1vw;opacity:.6">v5</small></div><div class="status" id="status"></div></div>
+  <div class="bar"><div class="brand"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:1vw;opacity:.6">v6</small></div><div style="display:flex;align-items:center;gap:1.2vw"><div class="status" id="status"></div><button class="small" id="restartBtn" title="Clear all teams and answers and go back to the QR code">↺ Restart quiz</button></div></div>
   <div class="stage" id="stage"></div>
   <div class="controls" id="controls"></div>
 </div>
@@ -2758,12 +2758,8 @@ var qrcode = function() {
     }
     if (p.phase === 'roundIntro') return askQuestion(p.r, 0);
     if (p.phase === 'question') return closeQuestion();
-    if (p.phase === 'closed') {
+    if (p.phase === 'closed' || p.phase === 'review') {
       if (p.q + 1 < ROUNDS[p.r].qs.length) return askQuestion(p.r, p.q + 1);
-      return startReview(p.r);
-    }
-    if (p.phase === 'review') {
-      if (p.q + 1 < ROUNDS[p.r].qs.length) return go({ phase: 'review', r: p.r, q: p.q + 1 });
       return startScores(p.r);
     }
     if (p.phase === 'scores') {
@@ -2794,15 +2790,14 @@ var qrcode = function() {
   function closeQuestion() {
     var p = game.pos, q = ROUNDS[p.r].qs[p.q];
     pushState({ phase: 'closed', round: p.r + 1, question: publicQ(q), label: '' });
-    go({ phase: 'closed', r: p.r, q: p.q });
-    // give late answers a moment to land, then fetch and mark
-    setTimeout(function () { fetchAndMark(q); }, 2500);
-  }
-  function startReview(r) {
-    pushState({ phase: 'review', round: r + 1, label: 'Answers' });
-    // fetch again in case any answers arrived late
-    Promise.all(ROUNDS[r].qs.map(fetchAndMark)).then(function () { refreshMarks(); });
-    go({ phase: 'review', r: r, q: 0 });
+    // show the answer straight away; marks fill in as answers are fetched and checked
+    go({ phase: 'review', r: p.r, q: p.q, loading: true });
+    var mine = game.pos;
+    setTimeout(function () {
+      fetchAndMark(q).then(function () { if (game.pos === mine) { mine.loading = false; save(); show(); } });
+    }, 2500);
+    // and once more for any answer that arrived at the last second
+    setTimeout(function () { fetchAndMark(q).then(function () { if (game.pos === mine) refreshMarks(); }); }, 7000);
   }
   function startScores(r) {
     var prev = r > 0 ? totals(r - 1) : {};
@@ -2869,6 +2864,7 @@ var qrcode = function() {
     var p = game.pos;
     statusEl.textContent = teams.length ? teams.length + ' team' + (teams.length === 1 ? '' : 's') : '';
     if (!API || !PIN) return showSetup();
+    document.getElementById('restartBtn').style.display = '';
     if (p.phase === 'lobby') return showLobby();
     if (p.phase === 'roundIntro') return showRoundIntro(p.r);
     if (p.phase === 'question' || p.phase === 'closed') return showQuestion(ROUNDS[p.r].qs[p.q], p.phase === 'closed', rname(p.r) + ' · Question ' + (p.q + 1) + ' of ' + ROUNDS[p.r].qs.length);
@@ -2881,6 +2877,7 @@ var qrcode = function() {
   }
 
   function showSetup(err) {
+    document.getElementById('restartBtn').style.display = 'none';
     stage.innerHTML = '<div class="panel setup"><h1 style="font-size:3vw">🎅 Quiz set-up</h1>' +
       '<label for="api">Apps Script web app address (ends in /exec)</label><input id="api" value="' + esc(API) + '" placeholder="https://script.google.com/macros/s/…/exec">' +
       '<label for="pin">Host PIN</label><input id="pin" type="password" inputmode="numeric" value="' + esc(PIN) + '">' +
@@ -2899,7 +2896,7 @@ var qrcode = function() {
 
   function joinUrl() {
     var base = location.href.replace(/quiz-host\.html.*$/, 'quiz.html');
-    return base + '?v=5&api=' + encodeURIComponent(API);
+    return base + '?v=6&api=' + encodeURIComponent(API);
   }
   function qrImg(text) {
     var qr = qrcode(0, 'M'); qr.addData(text); qr.make();
@@ -2914,10 +2911,7 @@ var qrcode = function() {
     renderChips();
     setControls('<button class="small" id="resetBtn">New quiz (clear teams)</button>' + nextBtn('Start the quiz', !teams.length));
     wireNext();
-    document.getElementById('resetBtn').onclick = function () {
-      if (!confirm('Clear all teams and answers and start again?')) return;
-      post({ action: 'reset' }).then(function () { LS.set('session', ''); teams = []; game = { pos: { phase: 'lobby' }, marks: {}, colours: {}, tb: null, prevTotals: {} }; if (ROUNDS[ROUNDS.length - 1] === BONUS) ROUNDS.pop(); drawings = {}; save(); show(); });
-    };
+    document.getElementById('resetBtn').onclick = restartQuiz;
   }
   function renderChips() {
     var box = document.getElementById('teamChips'); if (!box) return;
@@ -2972,7 +2966,7 @@ var qrcode = function() {
   }
   function nextLabelAfterClose() {
     var p = game.pos;
-    if (p.phase === 'closed') return p.q + 1 < ROUNDS[p.r].qs.length ? 'Next question' : 'See the answers';
+    if (p.phase === 'closed') return p.q + 1 < ROUNDS[p.r].qs.length ? 'Next question' : 'Scores on the doors';
     return 'Next';
   }
   function playersCount(isTB) { return isTB && game.tb ? game.tb.players.length : teams.length; }
@@ -3012,11 +3006,11 @@ var qrcode = function() {
     var q = ROUNDS[r].qs[qi];
     var pic = picFor(q.revealPic || q.pic);
     stage.innerHTML = '<div class="panel"><div class="rev">' +
-      '<div class="revtop"><div><div class="muted" style="font-size:1.6vw">' + rname(r) + ' answers · Question ' + (qi + 1) + ' of ' + ROUNDS[r].qs.length + '</div>' +
+      '<div class="revtop"><div><div class="muted" style="font-size:1.6vw">' + rname(r) + ' · Question ' + (qi + 1) + ' of ' + ROUNDS[r].qs.length + '</div>' +
       '<div style="font-size:2.6vw;margin:.4vw 0 .8vw">' + esc(q.text) + '</div>' +
       '<div class="ans">Answer: <b>' + esc(answerLine(q)) + '</b></div></div>' + (pic ? '<div class="pic">' + pic + '</div>' : '') + '</div>' +
-      '<div id="marks"></div><div class="hint">Tap a team to change its mark.</div></div></div>';
-    setControls(nextBtn(qi + 1 < ROUNDS[r].qs.length ? 'Next answer' : 'Scores on the doors'));
+      (game.pos.loading ? '<div class="muted" style="font-size:2vw">⏳ Checking the answers…</div>' : '<div id="marks"></div><div class="hint">Tap a team to change its mark.</div>') + '</div></div>';
+    setControls(nextBtn(qi + 1 < ROUNDS[r].qs.length ? 'Next question' : 'Scores on the doors', game.pos.loading));
     wireNext();
     refreshMarks();
   }
@@ -3154,6 +3148,18 @@ var qrcode = function() {
     snowBurst();
   }
 
+  function restartQuiz() {
+    if (!confirm('Restart the quiz? This clears all teams, answers and scores. The iPads go back to the join screen.')) return;
+    post({ action: 'reset' }).then(function (r) {
+      if (!r.ok) { toast('Could not restart: ' + (r.error || '')); return; }
+      LS.set('session', ''); teams = []; drawings = {};
+      if (ROUNDS[ROUNDS.length - 1] === BONUS) ROUNDS.pop();
+      game = { pos: { phase: 'lobby' }, marks: {}, colours: {}, tb: null, prevTotals: {} };
+      clearTimeout(tickHandle); save(); show();
+    }).catch(function () { toast('Could not reach the quiz server.'); });
+  }
+  document.getElementById('restartBtn').onclick = restartQuiz;
+
   // ================= POLLING =================
   function poll() {
     if (!API || !PIN) return setTimeout(poll, 2000);
@@ -3231,7 +3237,7 @@ var qrcode = function() {
       if (game.bonus) addBonus();
       show();
       // re-fetch drawings for a review in progress
-      if (game.pos.phase === 'review') Promise.all(ROUNDS[game.pos.r].qs.map(fetchAndMark)).then(refreshMarks);
+      if (game.pos.phase === 'review') { game.pos.loading = false; fetchAndMark(ROUNDS[game.pos.r].qs[game.pos.q]).then(function () { show(); }); }
     }).catch(function () { show(); toast('Could not reach the quiz server.'); });
   }
   if (!API || !PIN) showSetup(); else boot();
