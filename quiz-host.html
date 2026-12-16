@@ -2498,12 +2498,13 @@ var qrcode = function() {
     { type: 'number', text: '827 − 9 = ?', answer: 818 },
     { type: 'nearest', text: 'Nearest wins! In what year did Henry VIII become king?', answer: 1509 }
   ];
-  var SECONDS = { draw: 90, other: 60 };
+  var SECONDS = { draw: 90, choice: 40, other: 60 };
+  function secsFor(q) { return q.type === 'draw' ? SECONDS.draw : (q.type === 'choice' || q.type === 'tf') ? SECONDS.choice : SECONDS.other; }
   var TEAM_COLOURS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
 
   // give every question an id and its time
-  ROUNDS.forEach(function (r, ri) { r.qs.forEach(function (q, qi) { q.qid = 'r' + (ri + 1) + 'q' + (qi + 1); q.seconds = q.type === 'draw' ? SECONDS.draw : SECONDS.other; }); });
-  TIEBREAK.forEach(function (q, i) { q.qid = 'tb' + (i + 1); q.seconds = SECONDS.other; });
+  ROUNDS.forEach(function (r, ri) { r.qs.forEach(function (q, qi) { q.qid = 'r' + (ri + 1) + 'q' + (qi + 1); q.seconds = secsFor(q); }); });
+  TIEBREAK.forEach(function (q, i) { q.qid = 'tb' + (i + 1); q.seconds = secsFor(q); });
   // Bonus round: the tie-breaker questions played by every team for points (only offered when there is no tie)
   var BONUS = { title: 'Bonus Round', emoji: '⭐', bonus: true, qs: TIEBREAK.map(function (q, i) {
     var c = JSON.parse(JSON.stringify(q)); c.qid = 'bonus' + (i + 1);

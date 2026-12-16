@@ -115,6 +115,7 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
   var sentFor = LS.get('sentFor') || '';
   var current = null; // current question view
   var main = document.getElementById('main');
+  function sentKey(qid) { return (me.id || '') + '|' + ((state && state.session) || '') + '|' + qid; }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
@@ -153,7 +154,7 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
       post({ action: 'join', name: n }).then(function (r) {
         if (!r.ok) { btn.disabled = false; btn.textContent = 'Join'; document.getElementById('err').textContent = r.error || 'Try again.'; return; }
         me = { id: r.teamId, name: r.name, session: state && state.session || '' };
-        LS.set('team', me.id); LS.set('name', me.name); LS.set('session', me.session);
+        LS.set('team', me.id); LS.set('name', me.name); LS.set('session', me.session); LS.del('sentFor'); sentFor = '';
         setTeamTag(); lastKey = ''; render(true);
       }).catch(function () { btn.disabled = false; btn.textContent = 'Join'; document.getElementById('err').textContent = 'Could not connect. Try again.'; });
     }
@@ -247,7 +248,7 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
     (function attempt() {
       tries++;
       post(body).then(function (r) {
-        if (r.ok) { current.sent = true; sentFor = current.qid; LS.set('sentFor', sentFor); showSent(false); }
+        if (r.ok) { current.sent = true; sentFor = sentKey(current.qid); LS.set('sentFor', sentFor); showSent(false); }
         else if (r.error === 'closed') { current.sent = true; showSent(true, 'Too late this time!'); }
         else { current.sending = false; if (send) { send.disabled = false; send.textContent = 'Send answer'; } var e = document.getElementById('err'); if (e) e.textContent = r.error || 'Try again.'; }
       }).catch(function () {
@@ -352,7 +353,7 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
     if (p === 'roundIntro') return info(state.emoji || '🎄', state.label || 'Next round', 'Get ready!');
     if (p === 'question') {
       if (!playing) return info('⚔️', 'Tie-breaker!', 'Watch the big screen to see who wins.');
-      if (youAnswered || sentFor === q.qid) { current = { qid: q.qid, sent: true }; return showSent(false); }
+      if (youAnswered || sentFor === sentKey(q.qid)) { current = { qid: q.qid, sent: true }; return showSent(false); }
       return showQuestion();
     }
     if (p === 'closed') {
