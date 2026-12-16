@@ -90,7 +90,7 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
 <canvas id="snow" aria-hidden="true"></canvas>
 <div id="app">
   <header>
-    <div class="title"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:13px;opacity:.6">v6</small></div>
+    <div class="title"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:13px;opacity:.6">v7</small></div>
     <div class="team" id="teamTag" hidden></div>
   </header>
   <main id="main"></main>
@@ -262,7 +262,7 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
     var qid = current && current.qid;
     current = { qid: qid, sent: true };
     if (nothing) info('⏰', msg || "Time's up!", 'Get ready for the next question.');
-    else main.innerHTML = '<div class="card slim sent"><div class="tick">✓</div><h1>Answer sent!</h1><p>Well done, team. Look at the big screen.</p></div>';
+    else main.innerHTML = '<div class="card slim sent"><h1>Answer sent!</h1><p>Well done, team. Look at the big screen.</p></div>';
   }
 
   function tickTimer() {
