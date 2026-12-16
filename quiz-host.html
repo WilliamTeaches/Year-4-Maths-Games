@@ -125,7 +125,7 @@ h1 { font-weight: normal; margin: 0; }
 <canvas id="snow" aria-hidden="true"></canvas>
 <svg class="lights" id="lights" aria-hidden="true"></svg>
 <div id="app">
-  <div class="bar"><div class="brand"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:1vw;opacity:.6">v10</small></div><div style="display:flex;align-items:center;gap:1.2vw"><div class="status" id="status"></div><button class="small" id="restartBtn" title="Clear all teams and answers and go back to the QR code">↺ Restart quiz</button></div></div>
+  <div class="bar"><div class="brand"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:1vw;opacity:.6">v11</small></div><div style="display:flex;align-items:center;gap:1.2vw"><div class="status" id="status"></div><button class="small" id="restartBtn" title="Clear all teams and answers and go back to the QR code">↺ Restart quiz</button></div></div>
   <div class="stage" id="stage"></div>
   <div class="controls" id="controls"></div>
 </div>
@@ -2486,8 +2486,8 @@ var qrcode = function() {
       { type: 'choice', text: 'Who told Finn stories about the place where the ocean meets the sky?', options: ['His teacher', 'His grandpa', 'A pirate', 'His sister'], answer: 1 },
       { type: 'text', text: 'What does Father Christmas say?', accept: ['ho ho ho', 'hohoho', 'ho ho', 'ho ho ho ho', 'merry christmas'], answerText: 'Ho ho ho!', criteria: 'Ho ho ho (any number of hos). Merry Christmas also counts.' },
       { type: 'choice', text: 'Why did the Grinch steal Christmas?', options: ['He hated Christmas', 'He wanted more presents', 'He was hungry', 'He got lost'], answer: 0 },
-      { type: 'choice', text: 'What colour is the Grinch?', options: ['Red', 'Green', 'Blue', 'Purple'], answer: 1 },
-      { type: 'text', text: "What is the name of Father Christmas's reindeer with a red nose?", accept: ['rudolph', 'rudolf', 'rudolph the red nosed reindeer'], answerText: 'Rudolph' },
+      { type: 'text', text: 'In Cyborg Cat, what is the name of the gang that Ade is in?', accept: ['parsons road gang', 'the parsons road gang', 'parsons road', 'parsons rd gang', 'parsons gang', 'parson road gang'], answerText: 'The Parsons Road Gang', criteria: 'The Parsons Road Gang (Parsons Road on its own also counts; ignore spelling)' },
+      { type: 'choice', text: 'What was the wish that Grendel made?', options: ['That everything he touched would turn into chocolate', 'That he could fly', 'That he would become invisible', 'That he could live in a castle'], answer: 0 },
       { type: 'draw', text: "Draw Finn's boat.", answerText: 'Any boat, ideally with a sail', criteria: 'Any boat (a boat shape, ideally on water, with a sail or mast).' }
     ]},
     { title: 'Maths Magic', emoji: '🔢', qs: [
@@ -2956,7 +2956,7 @@ var qrcode = function() {
 
   function joinUrl() {
     var base = location.href.replace(/quiz-host\.html.*$/, 'quiz.html');
-    return base + '?v=10&api=' + encodeURIComponent(API);
+    return base + '?v=11&api=' + encodeURIComponent(API);
   }
   function qrImg(text) {
     var qr = qrcode(0, 'M'); qr.addData(text); qr.make();
