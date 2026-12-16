@@ -125,7 +125,7 @@ h1 { font-weight: normal; margin: 0; }
 <canvas id="snow" aria-hidden="true"></canvas>
 <svg class="lights" id="lights" aria-hidden="true"></svg>
 <div id="app">
-  <div class="bar"><div class="brand"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:1vw;opacity:.6">v12</small></div><div style="display:flex;align-items:center;gap:1.2vw"><div class="status" id="status"></div><button class="small" id="restartBtn" title="Clear all teams and answers and go back to the QR code">↺ Restart quiz</button></div></div>
+  <div class="bar"><div class="brand"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:1vw;opacity:.6">v13</small></div><div style="display:flex;align-items:center;gap:1.2vw"><div class="status" id="status"></div><button class="small" id="restartBtn" title="Clear all teams and answers and go back to the QR code">↺ Restart quiz</button></div></div>
   <div class="stage" id="stage"></div>
   <div class="controls" id="controls"></div>
 </div>
@@ -2688,7 +2688,7 @@ var qrcode = function() {
   var aiQueue = [], aiBusy = 0;
   function queueAI(job) { aiQueue.push(job); pumpAI(); }
   function pumpAI() {
-    while (aiBusy < 3 && aiQueue.length) {
+    while (aiBusy < 8 && aiQueue.length) {
       var job = aiQueue.shift(); aiBusy++;
       (function (job) {
         post({ action: 'aiMark', kind: job.kind, question: job.q.text, criteria: aiCriteria(job.q), value: job.value, drawing: job.drawing })
@@ -2863,7 +2863,7 @@ var qrcode = function() {
     var mine = game.pos;
     setTimeout(function () {
       fetchAndMark(q).then(function () { if (game.pos === mine) { mine.loading = false; save(); show(); } });
-    }, 2500);
+    }, 1200);
     // and once more for any answer that arrived at the last second
     setTimeout(function () { fetchAndMark(q).then(function () { if (game.pos === mine) refreshMarks(); }); }, 7000);
   }
@@ -2916,7 +2916,7 @@ var qrcode = function() {
         }
         game.pos.loading = false; save(); show();
       });
-    }, 2500);
+    }, 1500);
   }
   function startFinal() {
     pushState({ phase: 'final', label: 'Final' });
@@ -2972,7 +2972,7 @@ var qrcode = function() {
 
   function joinUrl() {
     var base = location.href.replace(/quiz-host\.html.*$/, 'quiz.html');
-    return base + '?v=12&api=' + encodeURIComponent(API);
+    return base + '?v=13&api=' + encodeURIComponent(API);
   }
   function qrImg(text) {
     var qr = qrcode(0, 'M'); qr.addData(text); qr.make();
@@ -3069,7 +3069,7 @@ var qrcode = function() {
       var everyone = answeredCount >= playersCount(isTB) && playersCount(isTB) > 0;
       if (left <= 0 || everyone) {
         if (everyone) { var a = document.getElementById('answered'); if (a) a.textContent = 'Everyone has answered! 🎉'; }
-        setTimeout(function () { if (!WATCH && game.pos === p) next(); }, everyone ? 1500 : 300);
+        setTimeout(function () { if (!WATCH && game.pos === p) next(); }, everyone ? 800 : 300);
         return;
       }
     }
@@ -3251,8 +3251,9 @@ var qrcode = function() {
       serverOffset = r.now - Date.now();
       liveState = r.state;
       answeredCount = r.answeredCount || 0;
+      if (r.sv !== 2 && !poll.warned) { poll.warned = true; toast('Your Apps Script is an older version. Paste in the new quiz-apps-script.gs and deploy a new version to make the quiz faster.'); }
       if (r.teamCount !== teams.length || game.pos.phase === 'lobby') refreshTeams();
-    }).catch(function () {}).then(function () { setTimeout(poll, game.pos.phase === 'question' || game.pos.phase === 'tbQuestion' ? 1500 : 3000); });
+    }).catch(function () {}).then(function () { setTimeout(poll, game.pos.phase === 'question' || game.pos.phase === 'tbQuestion' ? 1000 : 2000); });
   }
   function refreshTeams() {
     return post({ action: 'teams' }).then(function (r) {
