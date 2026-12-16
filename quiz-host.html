@@ -125,7 +125,7 @@ h1 { font-weight: normal; margin: 0; }
 <canvas id="snow" aria-hidden="true"></canvas>
 <svg class="lights" id="lights" aria-hidden="true"></svg>
 <div id="app">
-  <div class="bar"><div class="brand"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:1vw;opacity:.6">v7</small></div><div style="display:flex;align-items:center;gap:1.2vw"><div class="status" id="status"></div><button class="small" id="restartBtn" title="Clear all teams and answers and go back to the QR code">↺ Restart quiz</button></div></div>
+  <div class="bar"><div class="brand"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:1vw;opacity:.6">v9</small></div><div style="display:flex;align-items:center;gap:1.2vw"><div class="status" id="status"></div><button class="small" id="restartBtn" title="Clear all teams and answers and go back to the QR code">↺ Restart quiz</button></div></div>
   <div class="stage" id="stage"></div>
   <div class="controls" id="controls"></div>
 </div>
@@ -2446,6 +2446,8 @@ var qrcode = function() {
       { type: 'choice', text: "Who was Henry VIII's first wife?", options: ['Anne Boleyn', 'Jane Seymour', 'Catherine of Aragon', 'Catherine Parr'], answer: 2 },
       { type: 'choice', text: 'Why did Henry VIII want a son so much?', options: ["He didn't like daughters", 'He believed only a son could be king after him and keep the country peaceful', 'He wanted someone to go hunting with', 'He needed help in the kitchens'], answer: 1 },
       { type: 'number', text: 'How many Tudor kings and queens were there?', answer: 5 },
+      { type: 'choice', text: 'Which Tudor king was on the throne in 1535?', options: ['Henry VII', 'Henry VIII', 'Edward VI', 'Richard III'], answer: 1 },
+      { type: 'choice', text: 'Which Tudor queen loved wearing wigs?', options: ['Mary I', 'Elizabeth I', 'Anne Boleyn', 'Jane Seymour'], answer: 1 },
       { type: 'draw', text: 'Draw a Tudor rose.', answerText: 'A rose with red outer petals and a white middle', criteria: 'A rose or flower shape with petals. Ideally red outer petals and a white or lighter centre, but any clear rose or flower counts.', revealPic: 'rose' }
     ]},
     { title: 'Tudor Christmas', emoji: '🎄', qs: [
@@ -2454,6 +2456,8 @@ var qrcode = function() {
       { type: 'tf', text: 'True or false: Tudor children got presents from Santa down the chimney.', answer: false },
       { type: 'choice', text: 'Which of these might a rich Tudor eat at a Christmas feast?', options: ['Pizza', 'Roast swan', 'Chicken nuggets', 'Chips'], answer: 1 },
       { type: 'tf', text: 'True or false: Tudor portraits show exactly what people looked like.', answer: false, pic: 'portrait', answerText: 'False. Painters made kings and queens look grander than they really were.' },
+      { type: 'choice', text: 'What does "evergreen" mean?', options: ['A plant that keeps its leaves all year', 'A plant that turns red in autumn', 'A plant that only grows in spring', 'A plant that grows in water'], answer: 0 },
+      { type: 'choice', text: 'Were minstrels musicians or jugglers?', options: ['Musicians', 'Jugglers'], answer: 0 },
       { type: 'draw', text: 'Draw one plant the Tudors used to decorate their homes at Christmas.', answerText: 'Holly, ivy, bay or mistletoe', criteria: 'A plant such as holly (spiky leaves, maybe red berries), ivy (leaves on a trailing stem), bay leaves or mistletoe. Any clear leafy plant, branch or Christmas tree counts.', revealPic: 'holly' }
     ]},
     { title: 'Our Local History', emoji: '🏰', qs: [
@@ -2462,6 +2466,8 @@ var qrcode = function() {
       { type: 'choice', text: 'What is the Dower House used for now?', options: ['A castle for a king', "Flats (people's homes)", 'A school', 'A museum'], answer: 1 },
       { type: 'choice', text: 'Which castle near Bristol did Henry VIII stay at?', options: ['Windsor Castle', 'Thornbury Castle', 'Edinburgh Castle', 'Cardiff Castle'], answer: 1 },
       { type: 'choice', text: 'Which Tudor queen visited Bristol in 1574?', options: ['Mary I', 'Elizabeth I', 'Anne Boleyn', 'Queen Victoria'], answer: 1 },
+      { type: 'choice', text: 'Who looks after Stoke Park today?', options: ['The King', 'Bristol City Council', 'A farmer', 'The school'], answer: 1 },
+      { type: 'tf', text: 'True or false: a proclamation is an announcement from the king or queen.', answer: true },
       { type: 'draw', text: 'Draw the Dower House.', answerText: 'A big house on a hill', criteria: 'A large house or castle-like building (towers or lots of windows), ideally on a hill. Yellow is a bonus but not needed.', revealPic: 'dower' }
     ]},
     { title: 'Rocks and the Earth', emoji: '🌋', qs: [
@@ -2470,6 +2476,8 @@ var qrcode = function() {
       { type: 'choice', text: 'Which of these rocks is metamorphic?', options: ['Granite', 'Chalk', 'Marble', 'Obsidian'], answer: 2 },
       { type: 'choice', text: 'What do we call melted rock when it comes out of a volcano?', options: ['Magma', 'Lava', 'Mud', 'Steam'], answer: 1, revealPic: 'volcano', answerText: 'Lava (underground it is called magma)' },
       { type: 'choice', text: 'About how hot is the inner core?', options: ['52°C', '520°C', '5,200°C', '52,000°C'], answer: 2 },
+      { type: 'choice', text: 'Obsidian is a shiny black rock. Which type of rock is it?', options: ['Igneous', 'Sedimentary', 'Metamorphic'], answer: 0 },
+      { type: 'choice', text: 'Limestone and chalk are which type of rock?', options: ['Igneous', 'Sedimentary', 'Metamorphic'], answer: 1 },
       { type: 'draw', text: 'Draw and label the four layers of the Earth.', answerText: 'Crust, mantle, outer core, inner core', criteria: 'Circles inside each other (or a cut-away Earth) showing layers. Give the point if it shows four layers, or has at least three correct labels from crust, mantle, outer core and inner core. Labels may be misspelt.', revealPic: 'earth' }
     ]},
     { title: 'Story Time', emoji: '📚', qs: [
@@ -2478,6 +2486,8 @@ var qrcode = function() {
       { type: 'choice', text: 'Who told Finn stories about the place where the ocean meets the sky?', options: ['His teacher', 'His grandpa', 'A pirate', 'His sister'], answer: 1 },
       { type: 'text', text: 'What does Father Christmas say?', accept: ['ho ho ho', 'hohoho', 'ho ho', 'ho ho ho ho', 'merry christmas'], answerText: 'Ho ho ho!', criteria: 'Ho ho ho (any number of hos). Merry Christmas also counts.' },
       { type: 'choice', text: 'Why did the Grinch steal Christmas?', options: ['He hated Christmas', 'He wanted more presents', 'He was hungry', 'He got lost'], answer: 0 },
+      { type: 'choice', text: 'What colour is the Grinch?', options: ['Red', 'Green', 'Blue', 'Purple'], answer: 1 },
+      { type: 'text', text: "What is the name of Father Christmas's reindeer with a red nose?", accept: ['rudolph', 'rudolf', 'rudolph the red nosed reindeer'], answerText: 'Rudolph' },
       { type: 'draw', text: "Draw Finn's boat.", answerText: 'Any boat, ideally with a sail', criteria: 'Any boat (a boat shape, ideally on water, with a sail or mast).' }
     ]},
     { title: 'Maths Magic', emoji: '🔢', qs: [
@@ -2486,6 +2496,8 @@ var qrcode = function() {
       { type: 'number', text: '315 − 7 = ?', answer: 308 },
       { type: 'number', text: '95 + ? = 100', answer: 5, pic: 'numberline' },
       { type: 'number', text: 'A shop has 134 sandwiches. It sells 42. How many sandwiches are left?', answer: 92, pic: 'barmodel' },
+      { type: 'number', text: '9 × 4 = ?', answer: 36 },
+      { type: 'choice', text: '100 cm is the same as…', options: ['1 m', '10 m', '100 m', '1,000 m'], answer: 0 },
       { type: 'draw', text: 'Draw an array to show 4 × 3.', answerText: '4 rows of 3 (or 3 rows of 4): 12 altogether', criteria: 'An array of 12 dots, circles or objects in equal rows: 4 rows of 3 or 3 rows of 4. Give the point if it is clearly 12 objects in a grid of equal rows.', revealPic: 'array43' }
     ]}
   ];
@@ -2498,8 +2510,8 @@ var qrcode = function() {
     { type: 'number', text: '827 − 9 = ?', answer: 818 },
     { type: 'nearest', text: 'Nearest wins! In what year did Henry VIII become king?', answer: 1509 }
   ];
-  var SECONDS = { draw: 90, choice: 40, other: 60 };
-  function secsFor(q) { return q.type === 'draw' ? SECONDS.draw : (q.type === 'choice' || q.type === 'tf') ? SECONDS.choice : SECONDS.other; }
+  var SECONDS = { draw: 90, text: 90, choice: 40, other: 60 };
+  function secsFor(q) { return q.type === 'draw' ? SECONDS.draw : q.type === 'text' ? SECONDS.text : (q.type === 'choice' || q.type === 'tf') ? SECONDS.choice : SECONDS.other; }
   var TEAM_COLOURS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
 
   // give every question an id and its time
@@ -2639,7 +2651,7 @@ var qrcode = function() {
     // marks without drawings, small enough to keep on the server
     var m = {};
     Object.keys(game.marks).forEach(function (q) { m[q] = {}; Object.keys(game.marks[q]).forEach(function (t) { var x = game.marks[q][t]; m[q][t] = { p: x.p, r: x.r, by: x.by, v: (x.v || '').slice(0, 40), t: x.t }; }); });
-    return { pos: game.pos, marks: m, colours: game.colours, tb: game.tb, prevTotals: game.prevTotals, bonus: game.bonus, joint: game.joint };
+    return { pos: game.pos, marks: m, colours: game.colours, tb: game.tb, prevTotals: game.prevTotals, bonus: game.bonus, joint: game.joint, history: (game.history || []).slice(-20) };
   }
 
   function teamName(id) { var t = teams.filter(function (x) { return x.id === id; })[0]; return t ? t.name : '?'; }
@@ -2747,7 +2759,47 @@ var qrcode = function() {
 
   // ================= POSITION / FLOW =================
   // pos.phase: lobby | roundIntro | question | closed | review | scores | tbIntro | tbQuestion | tbClosed | final
-  function go(pos) { game.pos = pos; save(); show(); }
+  var noHistory = false;
+  function go(pos) {
+    if (!noHistory && game.pos && game.pos !== pos) {
+      game.history = (game.history || []).concat([game.pos]).slice(-60);
+    }
+    game.pos = pos; save(); show();
+  }
+  // ----- Back: step back one screen. Going back to a question re-opens it with a fresh timer. -----
+  function canGoBack() {
+    var ph = game.pos.phase;
+    return (game.history || []).length > 0 && ['roundIntro', 'ready', 'question', 'closed', 'review', 'scores'].indexOf(ph) >= 0;
+  }
+  function back() {
+    if (!canGoBack()) return;
+    var h = game.history.slice(), prev = h.pop();
+    // skip over screens that only flash by (a closed question)
+    while (prev && prev.phase === 'closed' && h.length) prev = h.pop();
+    game.history = h;
+    clearTimeout(tickHandle);
+    noHistory = true;
+    try {
+      if (prev.phase === 'lobby') { pushState({ phase: 'lobby' }); go({ phase: 'lobby' }); }
+      else if (prev.phase === 'roundIntro') startRound(prev.r);
+      else if (prev.phase === 'ready') goReady(prev.r, prev.q);
+      else if (prev.phase === 'question' || prev.phase === 'closed') askQuestion(prev.r, prev.q);
+      else if (prev.phase === 'review') goReview(prev.r, prev.q);
+      else if (prev.phase === 'scores') startScores(prev.r);
+      else go(prev);
+    } finally { noHistory = false; }
+  }
+  function goReady(r, qi) {
+    pushState({ phase: 'roundIntro', round: r + 1, label: 'Question ' + (qi + 1) + ' is coming up', emoji: '⏳' });
+    go({ phase: 'ready', r: r, q: qi });
+  }
+  function goReview(r, qi) {
+    var q = ROUNDS[r].qs[qi];
+    pushState({ phase: 'closed', round: r + 1, question: publicQ(q), label: '' });
+    go({ phase: 'review', r: r, q: qi });
+    var mine = game.pos;
+    fetchAndMark(q).then(function () { if (game.pos === mine) show(); });
+  }
 
   function next() {
     var p = game.pos;
@@ -2759,9 +2811,10 @@ var qrcode = function() {
     if (p.phase === 'roundIntro') return askQuestion(p.r, 0);
     if (p.phase === 'question') return closeQuestion();
     if (p.phase === 'closed' || p.phase === 'review') {
-      if (p.q + 1 < ROUNDS[p.r].qs.length) return askQuestion(p.r, p.q + 1);
+      if (p.q + 1 < ROUNDS[p.r].qs.length) return goReady(p.r, p.q + 1);
       return startScores(p.r);
     }
+    if (p.phase === 'ready') return askQuestion(p.r, p.q);
     if (p.phase === 'scores') {
       if (p.r + 1 < ROUNDS.length) return startRound(p.r + 1);
       return afterLastRound();
@@ -2856,9 +2909,15 @@ var qrcode = function() {
   }
 
   // ================= RENDER =================
-  function setControls(html) { controls.innerHTML = html; }
+  function setControls(html) {
+    controls.innerHTML = (canGoBack() ? '<button class="small" id="backBtn" style="margin-right:auto">◀ Back</button>' : '') + html;
+    var bb = document.getElementById('backBtn');
+    if (bb) bb.onclick = function () { if (debounced()) back(); };
+  }
+  var lastPress = 0;
+  function debounced() { var now = Date.now(); if (now - lastPress < 1000) return false; lastPress = now; return true; }
   function nextBtn(label, disabled) { return '<button class="go" id="nextBtn"' + (disabled ? ' disabled' : '') + '>' + esc(label) + ' ▶</button>'; }
-  function wireNext() { var b = document.getElementById('nextBtn'); if (b) b.onclick = next; }
+  function wireNext() { var b = document.getElementById('nextBtn'); if (b) b.onclick = function () { if (debounced()) next(); }; }
 
   function show() {
     var p = game.pos;
@@ -2867,6 +2926,7 @@ var qrcode = function() {
     document.getElementById('restartBtn').style.display = '';
     if (p.phase === 'lobby') return showLobby();
     if (p.phase === 'roundIntro') return showRoundIntro(p.r);
+    if (p.phase === 'ready') return showReady(p.r, p.q);
     if (p.phase === 'question' || p.phase === 'closed') return showQuestion(ROUNDS[p.r].qs[p.q], p.phase === 'closed', rname(p.r) + ' · Question ' + (p.q + 1) + ' of ' + ROUNDS[p.r].qs.length);
     if (p.phase === 'review') return showReview(p.r, p.q);
     if (p.phase === 'scores') return showScores(p.r);
@@ -2896,7 +2956,7 @@ var qrcode = function() {
 
   function joinUrl() {
     var base = location.href.replace(/quiz-host\.html.*$/, 'quiz.html');
-    return base + '?v=7&api=' + encodeURIComponent(API);
+    return base + '?v=9&api=' + encodeURIComponent(API);
   }
   function qrImg(text) {
     var qr = qrcode(0, 'M'); qr.addData(text); qr.make();
@@ -2934,6 +2994,11 @@ var qrcode = function() {
     wireNext();
   }
 
+  function showReady(r, qi) {
+    stage.innerHTML = '<div class="panel intro"><div class="em">⏳</div><div class="rn">' + esc(rname(r)) + '</div><h1>Question ' + (qi + 1) + ' of ' + ROUNDS[r].qs.length + '</h1><p>Eyes on your iPad. Get ready!</p></div>';
+    setControls(nextBtn('Show the question'));
+    wireNext();
+  }
   function picFor(key) { return key && PICS[key] ? PICS[key] : ''; }
   function optionsHtml(q, reveal) {
     if (q.type === 'choice') return '<div class="opts">' + q.options.map(function (o, i) { return '<div class="opt' + (reveal && i === q.answer ? ' right' : '') + '"><span class="l">' + 'ABCD'[i] + '</span><span>' + esc(o) + '</span></div>'; }).join('') + '</div>';
@@ -3182,6 +3247,7 @@ var qrcode = function() {
 
   document.addEventListener('keydown', function (e) {
     if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { var bk = document.getElementById('backBtn'); if (bk) { e.preventDefault(); bk.click(); } return; }
     if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { var b = document.getElementById('nextBtn'); if (b && !b.disabled) { e.preventDefault(); b.click(); } }
   });
 
