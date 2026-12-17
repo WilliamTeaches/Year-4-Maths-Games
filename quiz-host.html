@@ -12,6 +12,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+html { font-size: min(1vw, 1.78vh); } /* every size below is in this unit */
 body {
   font-family: "Sassoon Primary", "Comic Sans MS", system-ui, sans-serif; color: var(--snow);
   background: radial-gradient(ellipse at 50% -10%, #1d4f7a 0%, var(--night2) 35%, var(--night) 75%) fixed;
@@ -19,110 +20,128 @@ body {
 }
 #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
 .lights { position: fixed; top: 0; left: 0; right: 0; height: 34px; z-index: 2; pointer-events: none; }
-#app { position: relative; z-index: 1; height: 100vh; display: flex; flex-direction: column; padding: 40px 3vw 2vh; }
-.bar { display: flex; align-items: center; justify-content: space-between; gap: 2vw; min-height: 54px; }
-.bar .brand { font-size: 2vw; display: flex; align-items: center; gap: .6vw; }
-.bar .status { font-size: 1.5vw; opacity: .85; text-align: right; }
-.stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 1.2vw 1vw; }
-.panel { background: #fff; color: var(--ink); border-radius: 2vw; padding: 2vw 3vw; width: 100%; max-height: calc(100vh - 235px - 2.4vw); overflow: hidden;
-  box-shadow: 0 0 0 .5vw rgba(244,197,66,.9), 0 0 0 1vw rgba(200,16,46,.9); }
-.controls { display: flex; justify-content: flex-end; gap: 1vw; padding-top: 1.4vh; align-items: center; }
-button { font: inherit; cursor: pointer; border: none; border-radius: 1.2vw; padding: 1vw 2vw; font-size: 1.6vw; background: rgba(255,255,255,.15); color: var(--snow); }
-button.go { background: var(--green); color: #fff; font-size: 2vw; padding: 1vw 3vw; }
+#app { position: relative; z-index: 1; height: 100vh; display: flex; flex-direction: column; padding: 40px 3rem 2vh; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 2rem; min-height: 54px; }
+.bar .brand { font-size: 2rem; display: flex; align-items: center; gap: .6rem; }
+.bar .status { font-size: 1.5rem; opacity: .85; text-align: right; }
+.stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 1.2rem 1rem; }
+.panel { background: #fff; color: var(--ink); border-radius: 2rem; padding: 2rem 3rem; width: 100%; max-height: calc(100vh - 94px - 3.4vh - 9.5rem); overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: 0 0 0 .5rem rgba(244,197,66,.9), 0 0 0 1rem rgba(200,16,46,.9); }
+.controls { display: flex; justify-content: flex-end; gap: 1rem; padding-top: 1.4vh; align-items: center; }
+button { font: inherit; cursor: pointer; border: none; border-radius: 1.2rem; padding: 1rem 2rem; font-size: 1.6rem; background: rgba(255,255,255,.15); color: var(--snow); }
+button.go { background: var(--green); color: #fff; font-size: 2rem; padding: 1rem 3rem; }
 button.warn { background: var(--red); color: #fff; }
 button:disabled { opacity: .45; cursor: default; }
-.small { font-size: 1.2vw; padding: .6vw 1.2vw; }
+.small { font-size: 1.2rem; padding: .6rem 1.2rem; }
 h1 { font-weight: normal; margin: 0; }
 .center { text-align: center; }
 .muted { color: var(--muted); }
 /* setup */
-.setup { max-width: 60vw; }
-.setup label { display: block; font-size: 1.6vw; margin: 1.2vw 0 .4vw; }
-.setup input { font: inherit; font-size: 1.6vw; width: 100%; padding: .8vw 1vw; border-radius: .8vw; border: 3px solid #c9d2e3; }
-.setup .err { color: var(--red); font-size: 1.4vw; min-height: 2vw; margin-top: .6vw; }
+.setup { max-width: 60rem; }
+.setup label { display: block; font-size: 1.6rem; margin: 1.2rem 0 .4rem; }
+.setup input { font: inherit; font-size: 1.6rem; width: 100%; padding: .8rem 1rem; border-radius: .8rem; border: 3px solid #c9d2e3; }
+.setup .err { color: var(--red); font-size: 1.4rem; min-height: 2rem; margin-top: .6rem; }
 /* lobby */
-.lobby { display: grid; grid-template-columns: auto 1fr; gap: 3vw; align-items: center; }
-.qrbox { background: #fff; padding: 1vw; border-radius: 1.4vw; }
-.qrbox img, .qrbox canvas { display: block; width: 30vw; height: 30vw; image-rendering: pixelated; }
-.lobby h1 { font-size: 4vw; }
-.lobby p { font-size: 1.8vw; }
-.teams { display: flex; flex-wrap: wrap; gap: .8vw; margin-top: 1.4vw; }
-.chip { background: #eef2f8; border-radius: 999px; padding: .5vw 1.2vw; font-size: 1.7vw; display: inline-flex; align-items: center; gap: .6vw; animation: pop .4s ease; }
-.chip .x { background: none; color: var(--muted); padding: 0 .2vw; font-size: 1.4vw; }
+.lobby { display: grid; grid-template-columns: auto 1fr; gap: 3rem; align-items: center; }
+.qrbox { background: #fff; padding: 1rem; border-radius: 1.4rem; }
+.qrbox img, .qrbox canvas { display: block; width: 30rem; height: 30rem; image-rendering: pixelated; }
+.lobby h1 { font-size: 4rem; }
+.lobby p { font-size: 1.8rem; }
+.teams { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.4rem; }
+.chip { background: #eef2f8; border-radius: 999px; padding: .5rem 1.2rem; font-size: 1.7rem; display: inline-flex; align-items: center; gap: .6rem; animation: pop .4s ease; }
+.chip .x { background: none; color: var(--muted); padding: 0 .2rem; font-size: 1.4rem; }
 @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 /* round intro */
 .intro { text-align: center; }
-.intro .em { font-size: 7vw; line-height: 1.2; margin-bottom: 1.2vw; }
-.intro .rn { font-size: 2.6vw; color: var(--red); }
-.intro h1 { font-size: 6vw; margin: .5vw 0 1vw; }
-.intro p { font-size: 2vw; color: var(--muted); }
+.intro .em { font-size: 7rem; line-height: 1.2; margin-bottom: 1.2rem; }
+.intro .rn { font-size: 2.6rem; color: var(--red); }
+.intro h1 { font-size: 6rem; margin: .5rem 0 1rem; }
+.intro p { font-size: 2rem; color: var(--muted); }
 /* question */
-.q { display: grid; grid-template-columns: 1fr; gap: 1.2vw; height: 100%; }
+.q { display: grid; grid-template-columns: 1fr; gap: 1.2rem; height: 100%; }
 .q.withpic { grid-template-columns: 1.3fr 1fr; align-items: center; }
-.q .meta { display: flex; justify-content: space-between; font-size: 1.7vw; color: var(--muted); }
-.q .text { font-size: 3.8vw; line-height: 1.25; margin: .6vw 0 1.2vw; }
-.q .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 1vw; }
-.q .opt { background: #eef2f8; border-radius: 1.2vw; padding: 1vw 1.4vw; font-size: 2.4vw; display: flex; gap: 1vw; align-items: center; border: .3vw solid transparent; }
-.q .opt .l { flex: 0 0 auto; width: 3.4vw; height: 3.4vw; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 2vw; }
+.q .meta { display: flex; justify-content: space-between; font-size: 1.7rem; color: var(--muted); }
+.q .text { font-size: 3.8rem; line-height: 1.25; margin: .6rem 0 1.2rem; }
+.q .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.q .opt { background: #eef2f8; border-radius: 1.2rem; padding: 1rem 1.4rem; font-size: 2.4rem; display: flex; gap: 1rem; align-items: center; border: .3rem solid transparent; }
+.q .opt .l { flex: 0 0 auto; width: 3.4rem; height: 3.4rem; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 2rem; }
 .q .opt.right { border-color: var(--green); background: #e3f4ea; }
 .q .pic { display: flex; align-items: center; justify-content: center; }
-.q .pic img, .q .pic svg { max-width: 100%; max-height: 52vh; border-radius: 1vw; }
-.timerrow { display: flex; align-items: center; gap: 1.2vw; margin-top: 1.4vw; }
-.timer { flex: 1; height: 1.6vw; background: #e8edf5; border-radius: 999px; overflow: hidden; }
+.q .pic img, .q .pic svg { max-width: 100%; max-height: 28rem; border-radius: 1rem; }
+.timerrow { display: flex; align-items: center; gap: 1.2rem; margin-top: 1.4rem; }
+.timer { flex: 1; height: 1.6rem; background: #e8edf5; border-radius: 999px; overflow: hidden; }
 .timer i { display: block; height: 100%; width: 100%; background: var(--green); border-radius: 999px; transition: width .25s linear, background .3s; }
 .timer.low i { background: var(--orange); }
-.secs { font-size: 2.6vw; min-width: 6vw; text-align: right; }
-.answered { font-size: 1.9vw; color: var(--muted); margin-top: .8vw; }
-.timesup { font-size: 3vw; color: var(--red); margin-top: .8vw; }
-.drawhint { font-size: 2.2vw; color: var(--muted); }
+.secs { font-size: 2.6rem; min-width: 6rem; text-align: right; }
+.answered { font-size: 1.9rem; color: var(--muted); margin-top: .8rem; }
+.timesup { font-size: 3rem; color: var(--red); margin-top: .8rem; }
+.drawhint { font-size: 2.2rem; color: var(--muted); }
 /* review */
-.rev { display: grid; grid-template-columns: 1fr; gap: 1vw; }
-.rev .ans { font-size: 2.8vw; color: var(--green); line-height: 1.5; }
-.rev .ans b { font-weight: normal; background: #e3f4ea; padding: .1vw .8vw; border-radius: .8vw; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.marks { display: flex; flex-wrap: wrap; gap: .8vw; }
-.mk { display: flex; align-items: center; gap: .7vw; border-radius: 1vw; padding: .6vw 1vw; font-size: 1.6vw; background: #eef2f8; border: .25vw solid transparent; cursor: pointer; color: var(--ink); text-align: left; }
-.mk .sym { width: 2.4vw; height: 2.4vw; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 1.5vw; flex: 0 0 auto; }
+.rev { display: flex; flex-direction: column; gap: 1rem; min-height: 0; flex: 1 1 auto; }
+.rev > * { flex: 0 0 auto; }
+.rev > #marks { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.rev .ans { font-size: 2.8rem; color: var(--green); line-height: 1.5; }
+.rev .ans b { font-weight: normal; background: #e3f4ea; padding: .1rem .8rem; border-radius: .8rem; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.marks { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: .8rem; align-content: start; }
+.mk { display: flex; align-items: center; gap: .7rem; border-radius: 1rem; padding: .5rem .9rem; font-size: 1.5rem; background: #eef2f8; border: .25rem solid transparent; cursor: pointer; color: var(--ink); text-align: left; min-width: 0; }
+.mk .mt { min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.mk .tn, .mk .val { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk .sym { width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 1.5rem; flex: 0 0 auto; }
 .mk.ok { border-color: var(--green); } .mk.ok .sym { background: var(--green); }
 .mk.no .sym { background: #9aa3b2; }
 .mk.wait .sym { background: var(--orange); }
-.mk .val { color: var(--muted); }
-.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(15vw, 1fr)); gap: .8vw; max-height: calc(100vh - 510px); overflow: auto; }
-.tile { border-radius: 1vw; border: .3vw solid #c9d2e3; padding: .5vw; background: #fff; cursor: pointer; text-align: left; color: var(--ink); font-size: 1.3vw; }
+.mk .val { color: var(--muted); font-size: 1.25rem; }
+.gallery { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .8rem; align-content: start; }
+.tile { border-radius: 1rem; border: .3rem solid #c9d2e3; padding: .5rem; background: #fff; cursor: pointer; text-align: left; color: var(--ink); font-size: 1.3rem; }
 .tile.ok { border-color: var(--green); }
-.tile img, .tile .nodraw { width: 100%; height: var(--th, 12vh); }
+.tile img, .tile .nodraw { width: 100%; height: var(--th, 10rem); }
 .tile .nodraw { display: grid; place-items: center; color: #9aa3b2; }
-.gallery.many .tile .nm { font-size: 1.15vw; }
+.gallery.many .tile .nm { font-size: 1.15rem; }
 .gallery.many .tile .nm span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gallery.many .tile .why { font-size: .95vw; line-height: 1.3; min-height: 2.5vw; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.tile img { object-fit: contain; display: block; border-radius: .6vw; background: #fff; }
-.tile .nm { font-size: 1.5vw; display: flex; justify-content: space-between; gap: .5vw; margin-top: .3vw; }
-.tile .why { color: var(--muted); font-size: 1.2vw; min-height: 1.6vw; }
-.revtop { display: grid; grid-template-columns: 1fr auto; gap: 2vw; align-items: start; }
-.revtop .pic svg, .revtop .pic img { max-height: 22vh; max-width: 30vw; border-radius: 1vw; }
-.hint { font-size: 1.2vw; color: var(--muted); }
+.tile img { object-fit: contain; display: block; border-radius: .6rem; background: #fff; }
+.tile .nm { font-size: 1.5rem; line-height: 1.4; display: flex; justify-content: space-between; gap: .5rem; margin-top: .3rem; }
+.tile .nm span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .why { color: var(--muted); font-size: 1.15rem; line-height: 1.3; height: 4.5rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.gallery.many .tile .why { font-size: .95rem; height: 2.5rem; -webkit-line-clamp: 2; }
+.revtop { display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: start; }
+.revtop .pic svg, .revtop .pic img { max-height: 12rem; max-width: 30rem; border-radius: 1rem; }
+.hint { font-size: 1.2rem; color: var(--muted); }
+.rq { font-size: 2.6rem; margin: .4rem 0 .8rem; }
+/* lots of teams: the question and answer take less room so every team still fits */
+.rev.compact .rq { font-size: 2rem; margin: .1rem 0 .3rem; }
+.rev.compact .ans { font-size: 2.1rem; }
+.rev.compact .revtop .pic svg, .rev.compact .revtop .pic img { max-height: 7rem; }
+.rev.compact { gap: .6rem; }
+.marks.tight { gap: .5rem; }
+.marks.tight .mk { padding: .2rem .7rem; font-size: 1.3rem; }
+.marks.tight .mk .val { font-size: 1.1rem; }
+.marks.tight .mk .sym { width: 2rem; height: 2rem; font-size: 1.2rem; }
+.marks.tighter .mk .mt { flex-direction: row; gap: .6rem; align-items: baseline; }
+.marks.tighter .mk .tn { flex: 0 0 auto; max-width: 62%; }
+.gallery.noreason .tile .why { display: none; }
 /* scores */
-.scores h1 { font-size: 3.6vw; text-align: center; margin-bottom: 1.2vw; }
+.scores h1 { font-size: 3.6rem; text-align: center; margin-bottom: 1.2rem; }
 .chart { position: relative; }
-.row { position: absolute; left: 0; right: 0; display: grid; grid-template-columns: 3vw 16vw 1fr; align-items: center; gap: 1vw; transition: transform .9s cubic-bezier(.3,.8,.3,1); }
+.row { position: absolute; left: 0; right: 0; display: grid; grid-template-columns: 3rem 16rem 1fr; align-items: center; gap: 1rem; transition: transform .9s cubic-bezier(.3,.8,.3,1); }
 .row .rank { font-size: 1em; color: var(--muted); text-align: right; }
 .row .nm { font-size: 1em; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .track { position: relative; height: 100%; display: flex; align-items: center; }
 .row .fill { height: 70%; border-radius: 0 6px 6px 0; width: 0; transition: width 1.4s cubic-bezier(.3,.8,.3,1); }
-.row .val { margin-left: .8vw; font-size: 1em; white-space: nowrap; }
-.row .plus { margin-left: .6vw; font-size: .8em; color: var(--green); opacity: 0; transition: opacity .4s .9s; }
+.row .val { margin-left: .8rem; font-size: 1em; white-space: nowrap; }
+.row .plus { margin-left: .6rem; font-size: .8em; color: var(--green); opacity: 0; transition: opacity .4s .9s; }
 .row.show .plus { opacity: 1; }
 /* final */
-.podium { display: flex; justify-content: center; align-items: flex-end; gap: 2vw; margin-top: 2vw; }
-.pod { width: 20vw; text-align: center; }
-.pod .nm { font-size: 2.4vw; margin-bottom: 1vw; line-height: 1.3; }
-.pod .tbw { font-size: 1.4vw; color: var(--green); margin-top: .2vw; }
-.pod .blk { border-radius: 1.2vw 1.2vw 0 0; display: grid; place-items: center; font-size: 4vw; color: #fff; }
-.p1 .blk { height: 26vh; background: linear-gradient(#f7d046, #d9a400); }
-.p2 .blk { height: 18vh; background: linear-gradient(#d9dee6, #9ea8b6); }
-.p3 .blk { height: 12vh; background: linear-gradient(#e3a46b, #b8743a); }
-.pod .pts { font-size: 1.8vw; color: var(--muted); margin-top: .4vw; }
-.rest { text-align: center; font-size: 1.6vw; color: var(--muted); margin-top: 1.6vw; }
-.toast { position: fixed; bottom: 2vh; left: 3vw; background: var(--red); color: #fff; padding: .6vw 1.2vw; border-radius: 1vw; font-size: 1.3vw; z-index: 9; display: none; max-width: 60vw; }
+.podium { display: flex; justify-content: center; align-items: flex-end; gap: 2rem; margin-top: 2rem; }
+.pod { width: 20rem; text-align: center; }
+.pod .nm { font-size: 2.4rem; margin-bottom: 1rem; line-height: 1.3; }
+.pod .tbw { font-size: 1.4rem; color: var(--green); margin-top: .2rem; }
+.pod .blk { border-radius: 1.2rem 1.2rem 0 0; display: grid; place-items: center; font-size: 4rem; color: #fff; }
+.p1 .blk { height: 14rem; background: linear-gradient(#f7d046, #d9a400); }
+.p2 .blk { height: 10rem; background: linear-gradient(#d9dee6, #9ea8b6); }
+.p3 .blk { height: 6.5rem; background: linear-gradient(#e3a46b, #b8743a); }
+.pod .pts { font-size: 1.8rem; color: var(--muted); margin-top: .4rem; }
+.rest { text-align: center; font-size: 1.6rem; color: var(--muted); margin-top: 1.6rem; }
+.toast { position: fixed; bottom: 2vh; left: 3rem; background: var(--red); color: #fff; padding: .6rem 1.2rem; border-radius: 1rem; font-size: 1.3rem; z-index: 9; display: none; max-width: 60rem; }
 @media (prefers-reduced-motion: reduce) { .row, .row .fill { transition: none; } .chip { animation: none; } }
 </style>
 </head>
@@ -130,7 +149,7 @@ h1 { font-weight: normal; margin: 0; }
 <canvas id="snow" aria-hidden="true"></canvas>
 <svg class="lights" id="lights" aria-hidden="true"></svg>
 <div id="app">
-  <div class="bar"><div class="brand"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:1vw;opacity:.6">v18</small></div><div style="display:flex;align-items:center;gap:1.2vw"><div class="status" id="status"></div><button class="small" id="restartBtn" title="Clear all teams and answers and go back to the QR code">↺ Restart quiz</button></div></div>
+  <div class="bar"><div class="brand"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:1rem;opacity:.6">v19</small></div><div style="display:flex;align-items:center;gap:1.2rem"><div class="status" id="status"></div><button class="small" id="restartBtn" title="Clear all teams and answers and go back to the QR code">↺ Restart quiz</button></div></div>
   <div class="stage" id="stage"></div>
   <div class="controls" id="controls"></div>
 </div>
@@ -2488,7 +2507,7 @@ var qrcode = function() {
     { title: 'Our Local History', emoji: '🏰', qs: [
       { type: 'text', text: 'What is the big yellow house on the hill in Stoke Park called?', accept: ['dower house', 'the dower house', 'dower', 'dowerhouse'], answerText: 'The Dower House', pic: 'dower' },
       { type: 'choice', text: 'Which family built the house in 1553?', options: ['The Tudors', 'The Berkeleys', 'The Cabots', 'The Windsors'], answer: 1 },
-      { type: 'choice', text: 'What is the Dower House used for now?', options: ['A castle for a king', "Flats (people's homes)", 'A school', 'A museum'], answer: 1 },
+      { type: 'choice', text: 'What is the Dower House used for now?', options: ['A hospital', "Flats (people's homes)", 'A grand home for one rich family', 'An asylum'], answer: 1 },
       { type: 'choice', text: 'Which castle near Bristol did Henry VIII stay at?', options: ['Windsor Castle', 'Thornbury Castle', 'Edinburgh Castle', 'Cardiff Castle'], answer: 1 },
       { type: 'choice', text: 'Which Tudor queen visited Bristol in 1574?', options: ['Mary I', 'Elizabeth I', 'Anne Boleyn', 'Queen Victoria'], answer: 1 },
       { type: 'choice', text: 'Who looks after Stoke Park today?', options: ['The King', 'Bristol City Council', 'A farmer', 'The school'], answer: 1 },
@@ -3077,7 +3096,7 @@ var qrcode = function() {
 
   function showSetup(err) {
     document.getElementById('restartBtn').style.display = 'none';
-    stage.innerHTML = '<div class="panel setup"><h1 style="font-size:3vw">🎅 Quiz set-up</h1>' +
+    stage.innerHTML = '<div class="panel setup"><h1 style="font-size:3rem">🎅 Quiz set-up</h1>' +
       '<label for="api">Apps Script web app address (ends in /exec)</label><input id="api" value="' + esc(API) + '" placeholder="https://script.google.com/macros/s/…/exec">' +
       '<label for="pin">Host PIN</label><input id="pin" type="password" inputmode="numeric" value="' + esc(PIN) + '">' +
       '<div class="err" id="err">' + esc(err || '') + '</div></div>';
@@ -3099,7 +3118,7 @@ var qrcode = function() {
 
   function joinUrl() {
     var base = location.href.replace(/quiz-host\.html.*$/, 'quiz.html');
-    return base + '?v=18&api=' + encodeURIComponent(API);
+    return base + '?v=19&api=' + encodeURIComponent(API);
   }
   function qrImg(text) {
     var qr = qrcode(0, 'M'); qr.addData(text); qr.make();
@@ -3110,7 +3129,7 @@ var qrcode = function() {
     var url = joinUrl();
     stage.innerHTML = '<div class="panel"><div class="lobby"><div class="qrbox"><img alt="QR code to join the quiz" src="' + qrImg(url) + '"></div>' +
       '<div><h1>Scan to join! ❄️</h1><p>One iPad per team. Choose a team name together, then tap Join.</p>' +
-      '<div class="teams" id="teamChips"></div><p class="muted" id="waitMsg" style="font-size:1.5vw"></p></div></div></div>';
+      '<div class="teams" id="teamChips"></div><p class="muted" id="waitMsg" style="font-size:1.5rem"></p></div></div></div>';
     renderChips();
     setControls('<button class="small" id="resetBtn">New quiz (clear teams)</button>' + nextBtn('Start the quiz', !teams.length));
     wireNext();
@@ -3214,8 +3233,8 @@ var qrcode = function() {
     var q = ROUNDS[r].qs[qi];
     var pic = picFor(q.revealPic || q.pic);
     stage.innerHTML = '<div class="panel"><div class="rev">' +
-      '<div class="revtop"><div><div class="muted" style="font-size:1.6vw">' + rname(r) + ' · Question ' + (qi + 1) + ' of ' + ROUNDS[r].qs.length + '</div>' +
-      '<div style="font-size:2.6vw;margin:.4vw 0 .8vw">' + esc(q.text) + '</div>' +
+      '<div class="revtop"><div><div class="muted" style="font-size:1.6rem">' + rname(r) + ' · Question ' + (qi + 1) + ' of ' + ROUNDS[r].qs.length + '</div>' +
+      '<div class="rq">' + esc(q.text) + '</div>' +
       '<div class="ans">Answer: <b>' + esc(answerLine(q)) + '</b></div></div>' + (pic ? '<div class="pic">' + pic + '</div>' : '') + '</div>' +
       '<div id="marks"></div>' + (WATCH ? '' : '<div class="hint">Tap a team to change its mark.</div>') + '</div></div>';
     setControls(nextBtn(qi + 1 < ROUNDS[r].qs.length ? 'Next question' : 'Scores on the doors'));
@@ -3229,12 +3248,12 @@ var qrcode = function() {
     if (!q) return;
     var marks = game.marks[q.qid] || {};
     var waiting = p.closedAt && srvNow() - p.closedAt < 5000; // late answers can still land for a few seconds
+    if (box.parentNode && box.parentNode.classList) box.parentNode.classList.toggle('compact', q.type === 'draw' ? teams.length > 5 : teams.length > 10);
     var list = (p.phase === 'tbClosed' && game.tb ? teams.filter(function (t) { return game.tb.players.indexOf(t.id) >= 0 || (marks[t.id]); }) : teams);
     if (q.type === 'draw') {
       var nT = list.length, gRows = nT <= 5 ? 1 : nT <= 16 ? 2 : 3, gCols = Math.max(5, Math.ceil(nT / gRows));
       box.className = 'gallery' + (gCols > 5 ? ' many' : '');
-      box.style.gridTemplateColumns = 'repeat(' + gCols + ', 1fr)';
-      box.style.setProperty('--th', gRows === 1 ? '20vh' : gCols > 5 ? (gRows === 2 ? '9vh' : '6vh') : '10.5vh');
+      box.style.gridTemplateColumns = 'repeat(' + gCols + ', minmax(0, 1fr))';
       box.innerHTML = list.map(function (t) {
         var m = marks[t.id], d = drawings[q.qid] && drawings[q.qid][t.id];
         var cls = m && m.p ? 'ok' : '';
@@ -3243,15 +3262,18 @@ var qrcode = function() {
           '<div class="nm"><span>' + esc(t.name) + '</span><span>' + sym + '</span></div><div class="why">' + esc(m ? (m.by === 'pending' ? 'Claude is looking…' : m.r || '') : '') + '</div></button>';
       }).join('');
     } else {
+      var nM = list.length;
       box.className = 'marks'; box.style.gridTemplateColumns = '';
+      box.style.setProperty('--cols', nM <= 4 ? 4 : nM <= 10 ? 5 : nM <= 18 ? 6 : 7);
       box.innerHTML = list.map(function (t) {
         var m = marks[t.id];
         var cls = !m ? (waiting ? 'wait' : 'no') : m.by === 'pending' ? 'wait' : m.p ? 'ok' : 'no';
         var sym = !m ? (waiting ? '…' : '—') : m.by === 'pending' ? '…' : m.p ? '✓' : '✗';
         var v = m ? showVal(q, m.v) : (waiting ? 'waiting…' : 'no answer');
-        return '<button class="mk ' + cls + '" data-id="' + esc(t.id) + '"><span class="sym">' + sym + '</span><span>' + esc(t.name) + '<br><span class="val">' + esc(v) + '</span></span></button>';
+        return '<button class="mk ' + cls + '" data-id="' + esc(t.id) + '" title="' + esc(v) + '"><span class="sym">' + sym + '</span><span class="mt"><span class="tn">' + esc(t.name) + '</span><span class="val">' + esc(v) + '</span></span></button>';
       }).join('');
     }
+    if (q.type === 'draw') fitGallery(box, gRows, gCols, gCols > 5); else fitMarks(box);
     box.querySelectorAll('[data-id]').forEach(function (b) {
       b.onclick = function () {
         var id = b.dataset.id;
@@ -3263,9 +3285,32 @@ var qrcode = function() {
       };
     });
   }
+  function remPx() { return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; }
+  function panelMaxH() { return window.innerHeight - 94 - 0.034 * window.innerHeight - 9.5 * remPx(); } // matches .panel max-height
+  // make the drawings as big as the space allows, with every team and comment still on screen
+  function fitGallery(box, rows, cols, many) {
+    var rem = remPx(), panel = box.closest('.panel'), rev = box.parentNode;
+    if (!panel || !rev) return;
+    var gap = parseFloat(getComputedStyle(rev).rowGap) || rem;
+    var other = 4 * rem; // the frame's own padding
+    Array.prototype.forEach.call(rev.children, function (el) { if (el !== box) other += el.offsetHeight + gap; });
+    var avail = panelMaxH() - other - 6;
+    var tileW = (box.clientWidth - (cols - 1) * 0.8 * rem) / cols - 1.6 * rem;
+    var size = function (chromeRem) { return (avail - (rows - 1) * 0.8 * rem) / rows - chromeRem * rem; };
+    box.classList.remove('noreason');
+    var imgH = size(many ? 6.2 : 8.9); // name, comment and border around each drawing
+    if (imgH < 4.5 * rem) { box.classList.add('noreason'); imgH = size(many ? 3.7 : 4.4); } // very tight: drop the comments, keep the drawings
+    imgH = Math.max(2.5 * rem, Math.min(imgH, tileW * 0.75, 22 * rem));
+    box.style.setProperty('--th', imgH + 'px');
+  }
+  function fitMarks(box) {
+    box.classList.remove('tight'); box.classList.remove('tighter');
+    if (box.scrollHeight > box.clientHeight + 2) box.classList.add('tight');
+    if (box.scrollHeight > box.clientHeight + 2) box.classList.add('tighter');
+  }
   function showVal(q, v) {
     if (v == null || v === '') return 'no answer';
-    if (q.type === 'choice') return q.options[Number(v)] || v;
+    if (q.type === 'choice') return q.options[Number(v)] ? 'ABCD'[Number(v)] + ': ' + q.options[Number(v)] : v;
     if (q.type === 'tf') return v === 'true' ? 'True' : 'False';
     return v;
   }
@@ -3276,14 +3321,14 @@ var qrcode = function() {
     var order0 = teams.slice().sort(function (a, b) { return (prev[b.id] || 0) - (prev[a.id] || 0) || a.name.localeCompare(b.name); });
     var order1 = teams.slice().sort(function (a, b) { return now[b.id] - now[a.id] || a.name.localeCompare(b.name); });
     var max = Math.max(1, Math.max.apply(null, order1.map(function (t) { return now[t.id]; })));
-    stage.innerHTML = '<div class="panel scores"><h1>🏆 Scores on the doors! <span class="muted" style="font-size:2vw">after ' + (ROUNDS[r].bonus ? 'the Bonus round' : 'Round ' + (r + 1)) + '</span></h1>' +
+    stage.innerHTML = '<div class="panel scores"><h1>🏆 Scores on the doors! <span class="muted" style="font-size:2rem">after ' + (ROUNDS[r].bonus ? 'the Bonus round' : 'Round ' + (r + 1)) + '</span></h1>' +
       '<div class="chart" id="chart"></div></div>';
     var chart = document.getElementById('chart');
     // room inside the frame: its tallest allowed height, less its padding and the title
-    var vw = window.innerWidth / 100, h1 = stage.querySelector('h1');
-    var avail = (window.innerHeight - 235 - 2.4 * vw) - 4 * vw - (h1.offsetHeight + 1.2 * vw) - 6;
-    var rowH = Math.max(18, Math.min(avail / Math.max(teams.length, 1), window.innerHeight * 0.09));
-    var rowFont = Math.min(2 * vw, rowH * 0.68);
+    var rem = remPx(), h1 = stage.querySelector('h1');
+    var avail = panelMaxH() - 4 * rem - (h1.offsetHeight + 1.2 * rem) - 6;
+    var rowH = Math.max(14, Math.min(avail / Math.max(teams.length, 1), 5 * rem));
+    var rowFont = Math.min(2 * rem, rowH * 0.68);
     chart.style.height = (rowH * teams.length) + 'px';
     var rows = {};
     order0.forEach(function (t, i) {
@@ -3337,11 +3382,11 @@ var qrcode = function() {
   function showTBResult(i) {
     var q = TIEBREAK[i];
     var res = '';
-    if (game.pos.loading) res = '<p class="muted" style="font-size:2vw">Checking answers…</p>';
-    else if (game.tb.winner) res = '<p style="font-size:3vw;color:var(--green)">🎉 ' + esc(teamName(game.tb.winner)) + ' win' + (q.type === 'nearest' ? ' with the nearest answer' : '') + '!</p>';
-    else res = '<p style="font-size:2.2vw" class="muted">Still level: ' + esc(game.tb.players.map(teamName).join(' and ')) + '</p>';
-    stage.innerHTML = '<div class="panel"><div class="rev"><div class="muted" style="font-size:1.6vw">Tie-breaker · Question ' + (i + 1) + '</div>' +
-      '<div style="font-size:2.6vw">' + esc(q.text) + '</div><div class="ans">Answer: <b>' + esc(answerLine(q)) + '</b></div><div id="marks"></div>' + res + '</div></div>';
+    if (game.pos.loading) res = '<p class="muted" style="font-size:2rem">Checking answers…</p>';
+    else if (game.tb.winner) res = '<p style="font-size:3rem;color:var(--green)">🎉 ' + esc(teamName(game.tb.winner)) + ' win' + (q.type === 'nearest' ? ' with the nearest answer' : '') + '!</p>';
+    else res = '<p style="font-size:2.2rem" class="muted">Still level: ' + esc(game.tb.players.map(teamName).join(' and ')) + '</p>';
+    stage.innerHTML = '<div class="panel"><div class="rev"><div class="muted" style="font-size:1.6rem">Tie-breaker · Question ' + (i + 1) + '</div>' +
+      '<div style="font-size:2.6rem">' + esc(q.text) + '</div><div class="ans">Answer: <b>' + esc(answerLine(q)) + '</b></div><div id="marks"></div>' + res + '</div></div>';
     setControls(game.pos.loading ? '' : nextBtn(game.tb.winner || i + 1 >= TIEBREAK.length ? 'See the winners' : 'Next tie-breaker'));
     wireNext();
     refreshMarks();
@@ -3356,8 +3401,8 @@ var qrcode = function() {
       var x = order[i]; if (!x) return '<div class="pod ' + cls + '"></div>';
       return '<div class="pod ' + cls + '"><div class="nm">' + esc(x.name) + '</div><div class="blk">' + medal + '</div><div class="pts">' + t[x.id] + ' points</div>' + (i === 0 && game.tb && game.tb.winner === x.id ? '<div class="tbw">⚔️ won the tie-breaker</div>' : '') + '</div>';
     };
-    var jointNote = game.joint && game.joint.length > 1 ? '<div style="font-size:2vw;color:var(--green)">Joint winners: ' + esc(game.joint.map(teamName).join(' and ')) + '!</div>' : '';
-    stage.innerHTML = '<div class="panel center"><h1 style="font-size:4vw">🎉 Merry Christmas, Year 3! 🎉</h1>' + jointNote + '<div class="podium">' +
+    var jointNote = game.joint && game.joint.length > 1 ? '<div style="font-size:2rem;color:var(--green)">Joint winners: ' + esc(game.joint.map(teamName).join(' and ')) + '!</div>' : '';
+    stage.innerHTML = '<div class="panel center"><h1 style="font-size:4rem">🎉 Merry Christmas, Year 3! 🎉</h1>' + jointNote + '<div class="podium">' +
       pod(1, 'p2', '🥈') + pod(0, 'p1', '🥇') + pod(2, 'p3', '🥉') + '</div>' +
       (order.length > 3 ? '<div class="rest">' + order.slice(3).map(function (x, i) { return (i + 4) + '. ' + esc(x.name) + ' (' + t[x.id] + ')'; }).join(' · ') + '</div>' : '') + '</div>';
     setControls('<button class="small" id="backScores">Back to the scores</button>');
@@ -3434,6 +3479,12 @@ var qrcode = function() {
     }).then(function () { done(false, false); }).catch(function () { done(false, true); });
   }
 
+  // if the window changes shape, lay the current screen out again
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { var ph = (game.pos || {}).phase; if (ph === 'review' || ph === 'tbClosed') refreshMarks(); else if (ph === 'scores') show(); }, 250);
+  });
   document.addEventListener('keydown', function (e) {
     if (WATCH) return;
     if (e.target.tagName === 'INPUT') return;
