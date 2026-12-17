@@ -90,7 +90,7 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
 <canvas id="snow" aria-hidden="true"></canvas>
 <div id="app">
   <header>
-    <div class="title"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:13px;opacity:.6">v17</small></div>
+    <div class="title"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:13px;opacity:.6">v18</small></div>
     <div class="team" id="teamTag" hidden></div>
   </header>
   <main id="main"></main>
@@ -113,6 +113,7 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
   var me = { id: LS.get('team'), name: LS.get('name'), session: LS.get('session') };
   var state = null, serverOffset = 0, lastV = -1, lastKey = '', youAnswered = false;
   var sentFor = LS.get('sentFor') || '';
+  var joinToken = Math.random().toString(36).slice(2) + Date.now().toString(36); // lets a repeated join request be recognised
   var current = null; // current question view
   var main = document.getElementById('main');
   function sentKey(qid) { return (me.id || '') + '|' + ((state && state.session) || '') + '|' + qid; }
@@ -120,20 +121,36 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   // ---------- network ----------
-  // every request has a time limit, so one lost request can never leave an iPad stuck
+  // Google sometimes leaves a request hanging for many seconds. So every request has a time limit,
+  // and joining and answering are sent again if they have not got through quickly (the script ignores repeats).
   function fetchJson(url, opts, ms) {
-    var ctl = window.AbortController ? new AbortController() : null;
+    var ctl = window.AbortController ? new AbortController() : null, timedOut = false;
     if (ctl) opts.signal = ctl.signal;
-    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms);
+    var timer = setTimeout(function () { timedOut = true; if (ctl) ctl.abort(); }, ms);
     return fetch(url, opts).then(function (r) { return r.json(); })
-      .then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); throw e; });
+      .then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); var err = new Error(timedOut ? 'timeout' : 'network'); err.timedOut = timedOut; throw err; });
   }
+  function hedged(make, delays, giveUpMs) {
+    return new Promise(function (resolve, reject) {
+      var done = false, running = 0, started = 0, timers = [];
+      function finish(fn, v) { if (done) return; done = true; timers.forEach(clearTimeout); fn(v); }
+      function attempt() {
+        if (done) return;
+        running++; started++;
+        make().then(function (r) { finish(resolve, r); }, function (e) { running--; if (!running && started > delays.length) finish(reject, e); });
+      }
+      attempt();
+      delays.forEach(function (d) { timers.push(setTimeout(attempt, d)); });
+      timers.push(setTimeout(function () { var e = new Error('timeout'); e.timedOut = true; finish(reject, e); }, giveUpMs));
+    });
+  }
+  var slowCount = 0; // on a very slow network, wait longer each time instead of giving up too soon
   function get(action, extra) {
     var u = API + (API.indexOf('?') >= 0 ? '&' : '?') + 'action=' + action + (extra || '') + '&_=' + Date.now();
-    return fetchJson(u, { redirect: 'follow' }, 10000);
+    return fetchJson(u, { redirect: 'follow' }, Math.min(20000, 5500 + 3500 * slowCount));
   }
   function post(body) {
-    return fetchJson(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }, 25000);
+    return fetchJson(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }, 15000);
   }
 
   // ---------- screens ----------
@@ -158,7 +175,8 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
       var n = inp.value.trim();
       if (!n) { document.getElementById('err').textContent = 'Please type a team name.'; return; }
       btn.disabled = true; btn.textContent = 'Joining…';
-      post({ action: 'join', name: n }).then(function (r) {
+      var joinBody = { action: 'join', name: n, token: joinToken };
+      (SV >= 4 ? hedged(function () { return post(joinBody); }, [4000], 22000) : post(joinBody)).then(function (r) {
         if (!r.ok) { btn.disabled = false; btn.textContent = 'Join'; document.getElementById('err').textContent = r.error || 'Try again.'; return; }
         me = { id: r.teamId, name: r.name, session: state && state.session || '' };
         LS.set('team', me.id); LS.set('name', me.name); LS.set('session', me.session); LS.del('sentFor'); sentFor = '';
@@ -239,28 +257,37 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
 
   function submit(auto) {
     if (!current || current.sending || current.sent) return;
-    var body = { action: 'answer', teamId: me.id, qid: current.qid };
-    if (current.type === 'draw') {
-      if (!current.drawn) { if (auto) showSent(true); return; }
+    var mine = current; // this question's screen: a slow reply must never touch a later question
+    var body = { action: 'answer', teamId: me.id, qid: mine.qid };
+    if (mine.type === 'draw') {
+      if (!mine.drawn) { if (auto) showSent(true); return; }
       body.drawing = exportDrawing();
       body.value = '';
     } else {
-      if (current.value == null) { if (auto) showSent(true); return; }
-      body.value = current.value;
+      if (mine.value == null) { if (auto) showSent(true); return; }
+      body.value = mine.value;
     }
-    current.sending = true;
+    mine.sending = true;
     var send = document.getElementById('send');
     if (send) { send.disabled = true; send.textContent = 'Sending…'; }
     var tries = 0;
+    function giveBack(msg) {
+      mine.sending = false;
+      if (current !== mine) return;
+      var b = document.getElementById('send'); if (b) { b.disabled = false; b.textContent = 'Send answer'; }
+      var e = document.getElementById('err'); if (e) e.textContent = msg;
+    }
     (function attempt() {
       tries++;
-      post(body).then(function (r) {
-        if (r.ok) { current.sent = true; sentFor = sentKey(current.qid); LS.set('sentFor', sentFor); showSent(false); }
-        else if (r.error === 'closed') { current.sent = true; showSent(true, 'Too late this time!'); }
-        else { current.sending = false; if (send) { send.disabled = false; send.textContent = 'Send answer'; } var e = document.getElementById('err'); if (e) e.textContent = r.error || 'Try again.'; }
+      // not through in 3 seconds? send it again alongside (the script only counts it once)
+      hedged(function () { return post(body); }, [2500, 5500, 9000, 13000], 20000).then(function (r) {
+        var here = current === mine;
+        if (r.ok) { mine.sent = true; if (here) { sentFor = sentKey(mine.qid); LS.set('sentFor', sentFor); showSent(false); } }
+        else if (r.error === 'closed') { mine.sent = true; if (here) showSent(true, 'Too late this time!'); }
+        else giveBack(r.error || 'Try again.');
       }).catch(function () {
-        if (tries < 4) setTimeout(attempt, 900 * tries);
-        else { current.sending = false; if (send) { send.disabled = false; send.textContent = 'Send answer'; } var e = document.getElementById('err'); if (e) e.textContent = 'Could not send. Tap Send again.'; }
+        if (tries < 3) setTimeout(attempt, 600);
+        else giveBack('Could not send. Tap Send again.');
       });
     })();
   }
@@ -388,9 +415,9 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
     // open and answers the moment the big screen moves on, so the next question appears almost at once
     var waitingForGo = !!me.id && isWaitPhase(phase);
     var extra = me.id ? '&team=' + encodeURIComponent(me.id) : '';
-    if (waitingForGo && SV >= 3) extra += '&v=' + state.v + '&hold=3500';
+    if (waitingForGo && SV >= 3) extra += '&v=' + state.v + '&hold=2500';
     get('state', extra).then(function (r) {
-      fails = 0; document.getElementById('conn').style.display = 'none';
+      fails = 0; slowCount = 0; document.getElementById('conn').style.display = 'none';
       if (!r.ok) return;
       SV = r.sv || 1;
       serverOffset = r.now - Date.now();
@@ -401,14 +428,16 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
       if (me.id && !me.session && state.session) { me.session = state.session; LS.set('session', me.session); }
       if (current && current.type && !current.sent && state.phase === 'question' && current.qid === (state.question && state.question.qid)) return; // keep working
       render(false);
-    }).catch(function () {
-      failed = true;
+    }).catch(function (e) {
+      failed = e && e.timedOut ? 'timeout' : true;
+      if (failed === 'timeout') slowCount++;
       fails++; if (fails > 2) document.getElementById('conn').style.display = 'block';
     }).then(function () {
       var took = Date.now() - t0, gap;
       var working = current && current.type && !current.sent && state && state.phase === 'question';
       var nowWaiting = !!me.id && state && isWaitPhase(state.phase);
-      if (failed) gap = 1500;
+      if (failed === 'timeout') gap = 60;   // a hung request: ask again at once
+      else if (failed) gap = 1500;
       else if (nowWaiting) gap = moved ? 50 : Math.max(50, 700 - took);  // ask again straight away
       else if (working) gap = 2500;                                       // busy answering: only check for an early stop
       else gap = 1300;

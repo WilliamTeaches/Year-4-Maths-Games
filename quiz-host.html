@@ -130,7 +130,7 @@ h1 { font-weight: normal; margin: 0; }
 <canvas id="snow" aria-hidden="true"></canvas>
 <svg class="lights" id="lights" aria-hidden="true"></svg>
 <div id="app">
-  <div class="bar"><div class="brand"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:1vw;opacity:.6">v17</small></div><div style="display:flex;align-items:center;gap:1.2vw"><div class="status" id="status"></div><button class="small" id="restartBtn" title="Clear all teams and answers and go back to the QR code">↺ Restart quiz</button></div></div>
+  <div class="bar"><div class="brand"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:1vw;opacity:.6">v18</small></div><div style="display:flex;align-items:center;gap:1.2vw"><div class="status" id="status"></div><button class="small" id="restartBtn" title="Clear all teams and answers and go back to the QR code">↺ Restart quiz</button></div></div>
   <div class="stage" id="stage"></div>
   <div class="controls" id="controls"></div>
 </div>
@@ -2641,13 +2641,29 @@ var qrcode = function() {
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function toast(msg) { var t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { t.style.display = 'none'; }, 6000); }
 
-  // every request has a time limit, so one lost request can never stall the quiz
+  // Google sometimes leaves a request hanging for many seconds. So every request has a time limit,
+  // and the important ones are sent again if they have not answered quickly (the script ignores repeats).
   function fetchJson(url, opts, ms) {
-    var ctl = window.AbortController ? new AbortController() : null;
+    var ctl = window.AbortController ? new AbortController() : null, timedOut = false;
     if (ctl) opts.signal = ctl.signal;
-    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms);
+    var timer = setTimeout(function () { timedOut = true; if (ctl) ctl.abort(); }, ms);
     return fetch(url, opts).then(function (r) { return r.json(); })
-      .then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); throw e; });
+      .then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); var err = new Error(timedOut ? 'timeout' : 'network'); err.timedOut = timedOut; throw err; });
+  }
+  // make() starts one attempt. More attempts start after each delay if nothing has come back; the first answer wins.
+  function hedged(make, delays, giveUpMs) {
+    return new Promise(function (resolve, reject) {
+      var done = false, running = 0, started = 0, timers = [];
+      function finish(fn, v) { if (done) return; done = true; timers.forEach(clearTimeout); fn(v); }
+      function attempt() {
+        if (done) return;
+        running++; started++;
+        make().then(function (r) { finish(resolve, r); }, function (e) { running--; if (!running && started > delays.length) finish(reject, e); });
+      }
+      attempt();
+      delays.forEach(function (d) { timers.push(setTimeout(attempt, d)); });
+      timers.push(setTimeout(function () { var e = new Error('timeout'); e.timedOut = true; finish(reject, e); }, giveUpMs));
+    });
   }
   function get(action, extra) {
     return fetchJson(API + (API.indexOf('?') >= 0 ? '&' : '?') + 'action=' + action + (extra || '') + '&_=' + Date.now(), { redirect: 'follow' }, 12000);
@@ -2739,7 +2755,8 @@ var qrcode = function() {
       while (aiBusy < 2 && aiQueue.length) {
         aiBusy++;
         (function (batch) {
-          post({ action: 'aiMarkBatch', jobs: batch.map(function (j) { return { kind: j.kind, qid: j.q.qid, teamId: j.teamId, question: j.q.text, criteria: aiCriteria(j.q), value: j.value }; }) }, 45000)
+          var jobs = batch.map(function (j) { return { kind: j.kind, qid: j.q.qid, teamId: j.teamId, question: j.q.text, criteria: aiCriteria(j.q), value: j.value }; });
+          hedged(function () { return post({ action: 'aiMarkBatch', jobs: jobs }, 30000); }, [5000, 12000], 40000)
             .then(function (r) { batch.forEach(function (j, i) { aiDone(j, r.ok ? (r.results || [])[i] : r); }); })
             .catch(function () { batch.forEach(function (j) { aiDone(j, null); }); })
             .then(function () { aiBusy--; save(); refreshMarks(); pumpAI(); });
@@ -2837,22 +2854,31 @@ var qrcode = function() {
   }
 
   // ================= SERVER STATE =================
+  var pushSeq = Date.now(); // every screen change gets a rising number, so the script can ignore late or repeated ones
+  function nextSeq() { pushSeq = Math.max(Date.now(), pushSeq + 1, ((liveState && liveState.seq) || 0) + 1); return pushSeq; }
   function pushState(st, durationMs) {
     if (WATCH) return Promise.resolve({ ok: true });
     st.label = st.label || '';
+    var seq = st.seq = nextSeq();
     var send = function () {
+      if (seq !== pushSeq) return Promise.resolve({ ok: true, skipped: true }); // the quiz has already moved on again
       var body = { action: 'setState', state: st, durationMs: durationMs };
       if (SV >= 3) { var g = slimGame(); lastSent = JSON.stringify(g); body.game = g; } // one request moves the iPads and the watch-only screen together
-      return post(body, 15000);
+      return post(body, 12000);
     };
     // wait a tick so the new position (set straight after this call) is included
-    return Promise.resolve().then(send).catch(function () {
-      return new Promise(function (res) { setTimeout(res, 700); }).then(send); // one automatic retry
+    return Promise.resolve().then(function () {
+      if (SV >= 4) return hedged(send, [2500, 6000], 20000);          // no answer in 2.5 s? send it again
+      return send().catch(function () { return new Promise(function (res) { setTimeout(res, 700); }).then(send); });
     }).then(function (r) {
-      if (r.ok) { serverOffset = r.now - Date.now(); if (!liveState || r.state.v >= (liveState.v || 0)) liveState = r.state; }
+      if (r.skipped) return r;
+      if (r.ok) { serverOffset = r.now - Date.now(); if (r.state && (!liveState || r.state.v >= (liveState.v || 0))) liveState = r.state; }
       else toast('Could not update the iPads: ' + (r.error || ''));
       return r;
-    }).catch(function () { toast('Could not reach the quiz server. Check the internet.'); return { ok: false }; });
+    }).catch(function () {
+      if (seq === pushSeq) toast('Could not reach the quiz server. Check the internet, then press Back and Next.');
+      return { ok: false };
+    });
   }
   function publicQ(q) {
     var o = { qid: q.qid, type: q.type, text: q.text, seconds: q.seconds };
@@ -3030,7 +3056,7 @@ var qrcode = function() {
   function wireNext() { var b = document.getElementById('nextBtn'); if (b) b.onclick = function () { if (debounced()) next(); }; }
 
   function setStatus() {
-    statusEl.textContent = (teams.length ? teams.length + ' team' + (teams.length === 1 ? '' : 's') : '') + (SV && SV < 3 ? ' · older Apps Script (slower)' : '');
+    statusEl.textContent = (teams.length ? teams.length + ' team' + (teams.length === 1 ? '' : 's') : '') + (SV && SV < 4 ? ' · older Apps Script' : '');
   }
   function show() {
     var p = game.pos;
@@ -3073,7 +3099,7 @@ var qrcode = function() {
 
   function joinUrl() {
     var base = location.href.replace(/quiz-host\.html.*$/, 'quiz.html');
-    return base + '?v=17&api=' + encodeURIComponent(API);
+    return base + '?v=18&api=' + encodeURIComponent(API);
   }
   function qrImg(text) {
     var qr = qrcode(0, 'M'); qr.addData(text); qr.make();
@@ -3342,7 +3368,7 @@ var qrcode = function() {
   function restartQuiz() {
     if (WATCH) return;
     if (!confirm('Restart the quiz? This clears all teams, answers and scores. The iPads go back to the join screen.')) return;
-    post({ action: 'reset' }).then(function (r) {
+    post({ action: 'reset', seq: nextSeq() }, 15000).then(function (r) {
       if (!r.ok) { toast('Could not restart: ' + (r.error || '')); return; }
       LS.set('session', ''); teams = []; teamsV = null; drawings = {}; seen = {}; archived = {}; aiQueue = []; lastSent = '';
       if (ROUNDS[ROUNDS.length - 1] === BONUS) ROUNDS.pop();
@@ -3365,17 +3391,18 @@ var qrcode = function() {
     if (r.state && (!liveState || r.state.v >= (liveState.v || 0))) liveState = r.state;
     if (r.sv && r.sv !== SV) { SV = r.sv; setStatus(); }
   }
-  var loopStarted = false;
+  var loopStarted = false, slowPolls = 0; // on a very slow network, wait longer each time instead of giving up too soon
   function hostLoop() {
     loopStarted = true;
     if (!API || !PIN) return setTimeout(hostLoop, 1500);
     var t0 = Date.now(), cq = currentQ(), qid = cq ? cq.qid : null;
-    var done = function (changed, failed) { setTimeout(hostLoop, failed ? 1500 : changed ? 40 : Math.max(40, 1000 - (Date.now() - t0))); };
+    var done = function (changed, failed) { setTimeout(hostLoop, failed === 'timeout' ? 40 : failed ? 1500 : changed ? 40 : Math.max(40, 1000 - (Date.now() - t0))); };
     if (SV >= 3) {
-      var body = { action: 'hostPoll', v: liveState ? liveState.v : -1, tv: teamsV, hold: 3500 };
+      var body = { action: 'hostPoll', v: liveState ? liveState.v : -1, tv: teamsV, hold: 2500 };
       if (qid) { body.qid = qid; body.n = Object.keys(seen[qid] || {}).length; body.have = Object.keys(drawings[qid] || {}); }
       if (WATCH) { body.wantGame = 1; body.gv = watchGV; }
-      post(body, 15000).then(function (r) {
+      post(body, Math.min(20000, 5500 + 3500 * slowPolls)).then(function (r) {
+        slowPolls = 0;
         if (!r.ok) return done(false, true);
         try {
           takeState(r);
@@ -3384,7 +3411,7 @@ var qrcode = function() {
           if (qid && r.answers) ingest(qid, r.answers, r.drawings);
         } catch (e) { console.error(e); }
         done(!!r.ch, false);
-      }, function () { done(false, true); });
+      }, function (e) { if (e && e.timedOut) slowPolls++; done(false, e && e.timedOut ? 'timeout' : true); }); // a hung request: ask again at once
       return;
     }
     // ----- older Apps Script (versions 1 and 2): the same result with more, slower requests -----
@@ -3473,7 +3500,7 @@ var qrcode = function() {
     get('state').then(function (r) { if (r && r.ok) { SV = r.sv || 1; takeState(r); } else SV = SV || 1; })
       .catch(function () { SV = SV || 1; })
       .then(function () {
-        if (SV < 3) toast('Your Apps Script is an older version, so the quiz runs slower. Paste in the new quiz-apps-script.gs and deploy a new version.');
+        if (SV < 4) toast('Your Apps Script is an older version. Paste in the newest quiz-apps-script.gs and deploy a new version.');
         if (WATCH) {
           document.getElementById('restartBtn').style.display = 'none';
           if (!document.getElementById('watchTag')) statusEl.parentNode.insertAdjacentHTML('afterbegin', '<span class="small" id="watchTag" style="opacity:.7">👀 Watch only</span>');
