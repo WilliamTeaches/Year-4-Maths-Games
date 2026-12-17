@@ -130,7 +130,7 @@ h1 { font-weight: normal; margin: 0; }
 <canvas id="snow" aria-hidden="true"></canvas>
 <svg class="lights" id="lights" aria-hidden="true"></svg>
 <div id="app">
-  <div class="bar"><div class="brand"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:1vw;opacity:.6">v16</small></div><div style="display:flex;align-items:center;gap:1.2vw"><div class="status" id="status"></div><button class="small" id="restartBtn" title="Clear all teams and answers and go back to the QR code">↺ Restart quiz</button></div></div>
+  <div class="bar"><div class="brand"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:1vw;opacity:.6">v17</small></div><div style="display:flex;align-items:center;gap:1.2vw"><div class="status" id="status"></div><button class="small" id="restartBtn" title="Clear all teams and answers and go back to the QR code">↺ Restart quiz</button></div></div>
   <div class="stage" id="stage"></div>
   <div class="controls" id="controls"></div>
 </div>
@@ -3073,7 +3073,7 @@ var qrcode = function() {
 
   function joinUrl() {
     var base = location.href.replace(/quiz-host\.html.*$/, 'quiz.html');
-    return base + '?v=16&api=' + encodeURIComponent(API);
+    return base + '?v=17&api=' + encodeURIComponent(API);
   }
   function qrImg(text) {
     var qr = qrcode(0, 'M'); qr.addData(text); qr.make();
@@ -3133,7 +3133,7 @@ var qrcode = function() {
       '<div class="meta"><span>' + esc(meta) + '</span><span></span></div>' +
       '<div class="text">' + esc(q.text) + '</div>' + optionsHtml(q, false) +
       '<div class="timerrow"><div class="timer" id="timer"><i></i></div><div class="secs" id="secs"></div></div>' +
-      '<div class="answered" id="answered"></div>' + (closed ? '<div class="timesup">⏰ Pens down!</div>' : '') +
+      '<div class="answered" id="answered"></div>' + (closed ? '<div class="timesup">👀 Eyes on the adult!</div>' : '') +
       '</div>' + (pic ? '<div class="pic">' + pic + '</div>' : '') + '</div></div>';
     var isTB = game.pos.phase === 'tbQuestion';
     setControls(closed ? nextBtn(nextLabelAfterClose()) : '<button class="small" id="addTime">+15 s</button>' + nextBtn('Stop the timer'));

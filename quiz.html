@@ -90,7 +90,7 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
 <canvas id="snow" aria-hidden="true"></canvas>
 <div id="app">
   <header>
-    <div class="title"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:13px;opacity:.6">v16</small></div>
+    <div class="title"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:13px;opacity:.6">v17</small></div>
     <div class="team" id="teamTag" hidden></div>
   </header>
   <main id="main"></main>
@@ -365,7 +365,7 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
     }
     if (p === 'closed') {
       if (current && current.qid === q.qid && !current.sent && !current.sending) submit(true);
-      return info('⏰', 'Pens down!', 'Get ready for the next question.');
+      return info('👀', 'Eyes on the adult!', 'Look at the big screen for the answer.');
     }
     if (p === 'review') return info('👀', 'Answers time!', 'Look at the big screen to see the answers.');
     if (p === 'scores') {
