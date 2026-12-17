@@ -89,7 +89,12 @@ h1 { font-weight: normal; margin: 0; }
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(15vw, 1fr)); gap: .8vw; max-height: calc(100vh - 510px); overflow: auto; }
 .tile { border-radius: 1vw; border: .3vw solid #c9d2e3; padding: .5vw; background: #fff; cursor: pointer; text-align: left; color: var(--ink); font-size: 1.3vw; }
 .tile.ok { border-color: var(--green); }
-.tile img { width: 100%; height: 12vh; object-fit: contain; display: block; border-radius: .6vw; background: #fff; }
+.tile img, .tile .nodraw { width: 100%; height: var(--th, 12vh); }
+.tile .nodraw { display: grid; place-items: center; color: #9aa3b2; }
+.gallery.many .tile .nm { font-size: 1.15vw; }
+.gallery.many .tile .nm span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gallery.many .tile .why { font-size: .95vw; line-height: 1.3; min-height: 2.5vw; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile img { object-fit: contain; display: block; border-radius: .6vw; background: #fff; }
 .tile .nm { font-size: 1.5vw; display: flex; justify-content: space-between; gap: .5vw; margin-top: .3vw; }
 .tile .why { color: var(--muted); font-size: 1.2vw; min-height: 1.6vw; }
 .revtop { display: grid; grid-template-columns: 1fr auto; gap: 2vw; align-items: start; }
@@ -99,12 +104,12 @@ h1 { font-weight: normal; margin: 0; }
 .scores h1 { font-size: 3.6vw; text-align: center; margin-bottom: 1.2vw; }
 .chart { position: relative; }
 .row { position: absolute; left: 0; right: 0; display: grid; grid-template-columns: 3vw 16vw 1fr; align-items: center; gap: 1vw; transition: transform .9s cubic-bezier(.3,.8,.3,1); }
-.row .rank { font-size: 2vw; color: var(--muted); text-align: right; }
-.row .nm { font-size: 2vw; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .rank { font-size: 1em; color: var(--muted); text-align: right; }
+.row .nm { font-size: 1em; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .track { position: relative; height: 100%; display: flex; align-items: center; }
 .row .fill { height: 70%; border-radius: 0 6px 6px 0; width: 0; transition: width 1.4s cubic-bezier(.3,.8,.3,1); }
-.row .val { margin-left: .8vw; font-size: 2vw; white-space: nowrap; }
-.row .plus { margin-left: .6vw; font-size: 1.6vw; color: var(--green); opacity: 0; transition: opacity .4s .9s; }
+.row .val { margin-left: .8vw; font-size: 1em; white-space: nowrap; }
+.row .plus { margin-left: .6vw; font-size: .8em; color: var(--green); opacity: 0; transition: opacity .4s .9s; }
 .row.show .plus { opacity: 1; }
 /* final */
 .podium { display: flex; justify-content: center; align-items: flex-end; gap: 2vw; margin-top: 2vw; }
@@ -125,7 +130,7 @@ h1 { font-weight: normal; margin: 0; }
 <canvas id="snow" aria-hidden="true"></canvas>
 <svg class="lights" id="lights" aria-hidden="true"></svg>
 <div id="app">
-  <div class="bar"><div class="brand"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:1vw;opacity:.6">v15</small></div><div style="display:flex;align-items:center;gap:1.2vw"><div class="status" id="status"></div><button class="small" id="restartBtn" title="Clear all teams and answers and go back to the QR code">↺ Restart quiz</button></div></div>
+  <div class="bar"><div class="brand"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:1vw;opacity:.6">v16</small></div><div style="display:flex;align-items:center;gap:1.2vw"><div class="status" id="status"></div><button class="small" id="restartBtn" title="Clear all teams and answers and go back to the QR code">↺ Restart quiz</button></div></div>
   <div class="stage" id="stage"></div>
   <div class="controls" id="controls"></div>
 </div>
@@ -2627,34 +2632,69 @@ var qrcode = function() {
   var PIN = LS.get('pin') || '';
   var teams = [];        // [{id,name}]
   var game = { pos: { phase: 'lobby' }, marks: {}, colours: {}, tb: null, prevTotals: {} };
-  var serverOffset = 0, liveState = null, answeredCount = 0;
+  var serverOffset = 0, liveState = null;
+  var SV = 0;            // Apps Script version (3 = fast paths available)
+  var teamsV = null;     // teams version last seen from the server
+  function srvNow() { return Date.now() + serverOffset; }
   var stage = document.getElementById('stage'), controls = document.getElementById('controls'), statusEl = document.getElementById('status');
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function toast(msg) { var t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { t.style.display = 'none'; }, 6000); }
 
-  function get(action, extra) {
-    return fetch(API + (API.indexOf('?') >= 0 ? '&' : '?') + 'action=' + action + (extra || '') + '&_=' + Date.now(), { redirect: 'follow' }).then(function (r) { return r.json(); });
+  // every request has a time limit, so one lost request can never stall the quiz
+  function fetchJson(url, opts, ms) {
+    var ctl = window.AbortController ? new AbortController() : null;
+    if (ctl) opts.signal = ctl.signal;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms);
+    return fetch(url, opts).then(function (r) { return r.json(); })
+      .then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); throw e; });
   }
-  function post(body) {
+  function get(action, extra) {
+    return fetchJson(API + (API.indexOf('?') >= 0 ? '&' : '?') + 'action=' + action + (extra || '') + '&_=' + Date.now(), { redirect: 'follow' }, 12000);
+  }
+  function post(body, ms) {
     body.pin = PIN;
-    return fetch(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json(); })
+    return fetchJson(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }, ms || 30000)
       .then(function (r) { if (!r.ok && r.error) console.warn(body.action, r.error); return r; });
   }
 
-  var saveTimer = null;
+  var saveTimer = null, lastSent = '';
   function save() {
     if (WATCH) return;
     LS.set('game', JSON.stringify(game));
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(function () { post({ action: 'saveGame', game: slimGame() }).catch(function () {}); }, 800);
+    saveTimer = setTimeout(syncGame, 300);
+  }
+  // server copy of the game: what the watch-only screen shows, and a backup
+  function syncGame() {
+    if (WATCH) return;
+    var g = slimGame(), str = JSON.stringify(g);
+    if (str === lastSent) return;
+    lastSent = str;
+    post({ action: 'saveGame', game: g }).catch(function () { lastSent = ''; });
   }
   function slimGame() {
-    // marks without drawings, small enough to keep on the server
+    // full marks for the round on screen; just the points for everything else (keeps it small and quick to send)
+    var p = game.pos || {}, keep = {};
+    var cur = p.t != null ? TIEBREAK : (p.r != null && ROUNDS[p.r] ? ROUNDS[p.r].qs : []);
+    cur.forEach(function (q) { keep[q.qid] = 1; });
     var m = {};
-    Object.keys(game.marks).forEach(function (q) { m[q] = {}; Object.keys(game.marks[q]).forEach(function (t) { var x = game.marks[q][t]; m[q][t] = { p: x.p, r: x.r, by: x.by, v: (x.v || '').slice(0, 40), t: x.t }; }); });
+    Object.keys(game.marks).forEach(function (q) {
+      m[q] = {};
+      Object.keys(game.marks[q]).forEach(function (t) {
+        var x = game.marks[q][t];
+        m[q][t] = keep[q] ? { p: x.p, r: (x.r || '').slice(0, 60), by: x.by, v: (x.v || '').slice(0, 40), t: x.t } : (x.p || 0);
+      });
+    });
     return { pos: game.pos, marks: m, colours: game.colours, tb: game.tb, prevTotals: game.prevTotals, bonus: game.bonus, joint: game.joint, history: (game.history || []).slice(-20) };
+  }
+  function fatMarks(g) {
+    g.marks = g.marks || {};
+    Object.keys(g.marks).forEach(function (q) { Object.keys(g.marks[q]).forEach(function (t) {
+      if (typeof g.marks[q][t] !== 'object' || !g.marks[q][t]) g.marks[q][t] = { p: g.marks[q][t] || 0, v: '', r: '', by: 'auto', t: 0 };
+    }); });
+    g.colours = g.colours || {};
+    return g;
   }
 
   function teamName(id) { var t = teams.filter(function (x) { return x.id === id; })[0]; return t ? t.name : '?'; }
@@ -2685,62 +2725,104 @@ var qrcode = function() {
   }
   function aiCriteria(q) { return q.criteria || q.answerText || (q.accept && q.accept[0]) || ''; }
 
-  var aiQueue = [], aiBusy = 0;
-  function queueAI(job) { aiQueue.push(job); pumpAI(); }
+  // ----- Claude marking: starts the moment an answer arrives, several at once -----
+  var aiQueue = [], aiBusy = 0, aiTimer = null;
+  function queueAI(job) { aiQueue.push(job); clearTimeout(aiTimer); aiTimer = setTimeout(pumpAI, 120); }
+  function aiDone(job, r) {
+    var m = (game.marks[job.q.qid] || {})[job.teamId];
+    if (!m || m.by === 'teacher') return;
+    if (r && r.ok) { m.p = r.correct ? 1 : 0; m.r = r.reason; m.by = 'ai'; }
+    else { m.by = 'local'; if (m.p == null) m.p = 0; m.r = 'Could not check: tap to change'; toast('Claude marking: ' + ((r && r.error) || 'could not connect')); }
+  }
   function pumpAI() {
-    while (aiBusy < 8 && aiQueue.length) {
-      var job = aiQueue.shift(); aiBusy++;
+    if (SV >= 3) {
+      while (aiBusy < 2 && aiQueue.length) {
+        aiBusy++;
+        (function (batch) {
+          post({ action: 'aiMarkBatch', jobs: batch.map(function (j) { return { kind: j.kind, qid: j.q.qid, teamId: j.teamId, question: j.q.text, criteria: aiCriteria(j.q), value: j.value }; }) }, 45000)
+            .then(function (r) { batch.forEach(function (j, i) { aiDone(j, r.ok ? (r.results || [])[i] : r); }); })
+            .catch(function () { batch.forEach(function (j) { aiDone(j, null); }); })
+            .then(function () { aiBusy--; save(); refreshMarks(); pumpAI(); });
+        })(aiQueue.splice(0, 6));
+      }
+      return;
+    }
+    // older Apps Script: one at a time each, sending the drawing back
+    while (aiBusy < 6 && aiQueue.length) {
+      aiBusy++;
       (function (job) {
-        post({ action: 'aiMark', kind: job.kind, question: job.q.text, criteria: aiCriteria(job.q), value: job.value, drawing: job.drawing })
-          .then(function (r) {
-            var m = game.marks[job.q.qid][job.teamId];
-            if (!m || m.by === 'teacher') return;
-            if (r.ok) { m.p = r.correct ? 1 : 0; m.r = r.reason; m.by = 'ai'; }
-            else { m.by = 'local'; if (m.p == null) m.p = 0; m.r = 'Could not check: tap to change'; toast('Claude marking: ' + (r.error || 'error')); }
-            save(); refreshMarks();
-          })
-          .catch(function () { var m = game.marks[job.q.qid][job.teamId]; if (m && m.by === 'pending') { m.by = 'local'; m.p = m.p || 0; m.r = 'Could not check: tap to change'; save(); refreshMarks(); } })
-          .then(function () { aiBusy--; pumpAI(); });
-      })(job);
+        post({ action: 'aiMark', kind: job.kind, question: job.q.text, criteria: aiCriteria(job.q), value: job.value, drawing: job.kind === 'drawing' ? (drawings[job.q.qid] || {})[job.teamId] : undefined }, 45000)
+          .then(function (r) { aiDone(job, r); })
+          .catch(function () { aiDone(job, null); })
+          .then(function () { aiBusy--; save(); refreshMarks(); pumpAI(); });
+      })(aiQueue.shift());
     }
   }
 
-  var drawings = {}; // qid -> teamId -> dataURL (kept in memory and localStorage cache)
-  function fetchAndMark(q) {
-    if (WATCH) {
-      // only fetch the drawings to show; marking is done by the main screen
-      return post({ action: 'answers', qid: q.qid }).then(function (r) {
-        if (!r.ok) return;
-        drawings[q.qid] = drawings[q.qid] || {};
-        r.answers.forEach(function (a) { if (a.drawing) drawings[q.qid][a.teamId] = a.drawing; });
-        refreshMarks();
-      });
-    }
-    return post({ action: 'answers', qid: q.qid }).then(function (r) {
-      if (!r.ok) { toast('Could not load answers: ' + (r.error || '')); return; }
-      game.marks[q.qid] = game.marks[q.qid] || {};
-      drawings[q.qid] = drawings[q.qid] || {};
-      r.answers.forEach(function (a) {
-        if (a.drawing) drawings[q.qid][a.teamId] = a.drawing;
-        var ex = game.marks[q.qid][a.teamId];
-        if (ex) return; // already marked
-        var m = { v: a.value, t: a.time, p: 0, by: 'auto', r: '' };
-        game.marks[q.qid][a.teamId] = m;
-        if (q.type === 'draw') { m.by = 'pending'; m.p = null; queueAI({ kind: 'drawing', q: q, teamId: a.teamId, drawing: a.drawing }); }
+  // ----- answers arrive here as soon as each team sends, while the timer is still running -----
+  var drawings = {}; // qid -> teamId -> picture
+  var seen = {};     // qid -> { teamId: { t, v, d } } as last reported by the server
+  function qById(qid) {
+    var found = null;
+    ROUNDS.concat([BONUS]).forEach(function (R) { R.qs.forEach(function (q) { if (q.qid === qid) found = q; }); });
+    TIEBREAK.forEach(function (q) { if (q.qid === qid) found = q; });
+    return found;
+  }
+  function currentQ() {
+    var p = game.pos || {};
+    if (p.phase === 'question' || p.phase === 'closed' || p.phase === 'review') return ROUNDS[p.r] ? ROUNDS[p.r].qs[p.q] : null;
+    if (p.phase === 'tbQuestion' || p.phase === 'tbClosed') return TIEBREAK[p.t] || null;
+    return null;
+  }
+  function countAnswered(q, isTB) {
+    var a = seen[q.qid] || {};
+    var ids = isTB && game.tb ? game.tb.players : teams.map(function (t) { return t.id; });
+    return ids.filter(function (id) { return a[id]; }).length;
+  }
+  function ingest(qid, answers, newDrawings) {
+    var q = qById(qid); if (!q || !answers) return;
+    seen[qid] = answers;
+    drawings[qid] = drawings[qid] || {};
+    Object.keys(newDrawings || {}).forEach(function (t) { drawings[qid][t] = newDrawings[t]; });
+    var added = false;
+    if (!WATCH) {
+      game.marks[qid] = game.marks[qid] || {};
+      Object.keys(answers).forEach(function (tid) {
+        if (game.marks[qid][tid]) return; // already marked
+        var a = answers[tid];
+        var m = { v: a.v, t: a.t, p: 0, by: 'auto', r: '' };
+        game.marks[qid][tid] = m; added = true;
+        if (q.type === 'draw') {
+          if (a.d) { m.by = 'pending'; m.p = null; queueAI({ kind: 'drawing', q: q, teamId: tid }); }
+          else m.r = 'Nothing was drawn';
+        }
         else if (q.type === 'nearest') { m.p = 0; }
         else {
-          var ok = localMark(q, a.value);
+          var ok = localMark(q, a.v);
           m.p = ok ? 1 : 0;
-          if (!ok && q.type === 'text' && norm(a.value)) { m.by = 'pending'; queueAI({ kind: 'text', q: q, teamId: a.teamId, value: a.value }); }
+          if (!ok && q.type === 'text' && norm(a.v)) { m.by = 'pending'; queueAI({ kind: 'text', q: q, teamId: tid, value: a.v }); }
         }
       });
-      if (q.type === 'nearest' && q.qid.indexOf('bonus') === 0) {
-        var ms = game.marks[q.qid], best = null;
+      if (added && q.type === 'nearest' && q.qid.indexOf('bonus') === 0) {
+        var ms = game.marks[qid], best = null;
         Object.keys(ms).forEach(function (id) { var v = Number(ms[id].v); if (ms[id].v === '' || isNaN(v)) return; var d = Math.abs(v - q.answer); if (best == null || d < best) best = d; });
         Object.keys(ms).forEach(function (id) { if (ms[id].by === 'teacher') return; var v = Number(ms[id].v); var near = best != null && ms[id].v !== '' && Math.abs(v - q.answer) === best; ms[id].p = near ? 1 : 0; ms[id].r = near ? 'Nearest!' : ''; });
       }
-      save();
-    });
+      if (added) save();
+    }
+    // update whatever is on screen
+    var cur = currentQ(), p = game.pos;
+    if (!cur || cur.qid !== qid) return;
+    if (p.phase === 'question' || p.phase === 'tbQuestion') updateAnswered(q, p.phase === 'tbQuestion');
+    else if (p.phase === 'tbClosed' && p.loading && !WATCH) maybeResolveTB();
+    else refreshMarks();
+  }
+  var archived = {};
+  function scheduleArchive(qid) {
+    // a record in the Google Sheet, written in the background well after the answers are on screen
+    if (WATCH || SV < 3 || archived[qid]) return;
+    archived[qid] = 1;
+    setTimeout(function () { post({ action: 'archive', qid: qid }, 60000).catch(function () {}); }, 9000);
   }
 
   // ================= SCORES =================
@@ -2758,11 +2840,19 @@ var qrcode = function() {
   function pushState(st, durationMs) {
     if (WATCH) return Promise.resolve({ ok: true });
     st.label = st.label || '';
-    return post({ action: 'setState', state: st, durationMs: durationMs }).then(function (r) {
-      if (r.ok) { serverOffset = r.now - Date.now(); liveState = r.state; }
+    var send = function () {
+      var body = { action: 'setState', state: st, durationMs: durationMs };
+      if (SV >= 3) { var g = slimGame(); lastSent = JSON.stringify(g); body.game = g; } // one request moves the iPads and the watch-only screen together
+      return post(body, 15000);
+    };
+    // wait a tick so the new position (set straight after this call) is included
+    return Promise.resolve().then(send).catch(function () {
+      return new Promise(function (res) { setTimeout(res, 700); }).then(send); // one automatic retry
+    }).then(function (r) {
+      if (r.ok) { serverOffset = r.now - Date.now(); if (!liveState || r.state.v >= (liveState.v || 0)) liveState = r.state; }
       else toast('Could not update the iPads: ' + (r.error || ''));
       return r;
-    }).catch(function () { toast('Could not reach the quiz server. Check the internet.'); });
+    }).catch(function () { toast('Could not reach the quiz server. Check the internet.'); return { ok: false }; });
   }
   function publicQ(q) {
     var o = { qid: q.qid, type: q.type, text: q.text, seconds: q.seconds };
@@ -2811,8 +2901,6 @@ var qrcode = function() {
     var q = ROUNDS[r].qs[qi];
     pushState({ phase: 'closed', round: r + 1, question: publicQ(q), label: '' });
     go({ phase: 'review', r: r, q: qi });
-    var mine = game.pos;
-    fetchAndMark(q).then(function () { if (game.pos === mine) show(); });
   }
 
   function next() {
@@ -2850,7 +2938,6 @@ var qrcode = function() {
   }
   function askQuestion(r, qi) {
     var q = ROUNDS[r].qs[qi];
-    answeredCount = 0;
     pushState({ phase: 'question', round: r + 1, question: publicQ(q), label: rname(r) + ' · Question ' + (qi + 1) + ' of ' + ROUNDS[r].qs.length }, q.seconds * 1000)
       .then(function () { show(); });
     go({ phase: 'question', r: r, q: qi, started: Date.now() });
@@ -2858,14 +2945,11 @@ var qrcode = function() {
   function closeQuestion() {
     var p = game.pos, q = ROUNDS[p.r].qs[p.q];
     pushState({ phase: 'closed', round: p.r + 1, question: publicQ(q), label: '' });
-    // show the answer straight away; marks fill in as answers are fetched and checked
-    go({ phase: 'review', r: p.r, q: p.q, loading: true });
+    // the answer and the marks show at once: answers were collected and marked while the timer ran
+    go({ phase: 'review', r: p.r, q: p.q, closedAt: srvNow() });
     var mine = game.pos;
-    setTimeout(function () {
-      fetchAndMark(q).then(function () { if (game.pos === mine) { mine.loading = false; save(); show(); } });
-    }, 1200);
-    // and once more for any answer that arrived at the last second
-    setTimeout(function () { fetchAndMark(q).then(function () { if (game.pos === mine) refreshMarks(); }); }, 7000);
+    setTimeout(function () { if (game.pos === mine) refreshMarks(); }, 5200); // "waiting" becomes "no answer"
+    scheduleArchive(q.qid);
   }
   function startScores(r) {
     var prev = r > 0 ? totals(r - 1) : {};
@@ -2895,28 +2979,38 @@ var qrcode = function() {
   function closeTB() {
     var i = game.pos.t, q = TIEBREAK[i];
     pushState({ phase: 'closed', question: publicQ(q), players: game.tb.players });
-    go({ phase: 'tbClosed', t: i, loading: true });
-    setTimeout(function () {
-      fetchAndMark(q).then(function () {
-        var marks = game.marks[q.qid] || {};
-        var players = game.tb.players;
-        var result;
-        if (q.type === 'nearest') {
-          var best = null;
-          players.forEach(function (id) {
-            var m = marks[id]; if (!m || m.v === '' || isNaN(Number(m.v))) return;
-            var diff = Math.abs(Number(m.v) - q.answer);
-            if (!best || diff < best.diff || (diff === best.diff && m.t < best.t)) best = { id: id, diff: diff, t: m.t };
-          });
-          if (best) { game.tb.winner = best.id; result = 'nearest'; }
-        } else {
-          var right = players.filter(function (id) { return marks[id] && marks[id].p; });
-          if (right.length === 1) { game.tb.winner = right[0]; }
-          else if (right.length > 1 && right.length < players.length) { game.tb.players = right; }
-        }
-        game.pos.loading = false; save(); show();
+    go({ phase: 'tbClosed', t: i, loading: true, closedAt: srvNow() });
+    var mine = game.pos;
+    maybeResolveTB(); // everyone in already? then there is nothing to wait for
+    setTimeout(function () { if (game.pos === mine && mine.loading) resolveTB(); }, 4500);
+    scheduleArchive(q.qid);
+  }
+  function maybeResolveTB() {
+    var p = game.pos;
+    if (p.phase !== 'tbClosed' || !p.loading || !game.tb) return;
+    var a = seen[TIEBREAK[p.t].qid] || {};
+    if (game.tb.players.every(function (id) { return a[id]; })) resolveTB();
+  }
+  function resolveTB() {
+    var p = game.pos;
+    if (p.phase !== 'tbClosed' || !p.loading) return;
+    var q = TIEBREAK[p.t];
+    var marks = game.marks[q.qid] || {};
+    var players = game.tb.players;
+    if (q.type === 'nearest') {
+      var best = null;
+      players.forEach(function (id) {
+        var m = marks[id]; if (!m || m.v === '' || isNaN(Number(m.v))) return;
+        var diff = Math.abs(Number(m.v) - q.answer);
+        if (!best || diff < best.diff || (diff === best.diff && m.t < best.t)) best = { id: id, diff: diff, t: m.t };
       });
-    }, 1500);
+      if (best) game.tb.winner = best.id;
+    } else {
+      var right = players.filter(function (id) { return marks[id] && marks[id].p; });
+      if (right.length === 1) { game.tb.winner = right[0]; }
+      else if (right.length > 1 && right.length < players.length) { game.tb.players = right; }
+    }
+    p.loading = false; save(); show();
   }
   function startFinal() {
     pushState({ phase: 'final', label: 'Final' });
@@ -2935,9 +3029,12 @@ var qrcode = function() {
   function nextBtn(label, disabled) { return '<button class="go" id="nextBtn"' + (disabled ? ' disabled' : '') + '>' + esc(label) + ' ▶</button>'; }
   function wireNext() { var b = document.getElementById('nextBtn'); if (b) b.onclick = function () { if (debounced()) next(); }; }
 
+  function setStatus() {
+    statusEl.textContent = (teams.length ? teams.length + ' team' + (teams.length === 1 ? '' : 's') : '') + (SV && SV < 3 ? ' · older Apps Script (slower)' : '');
+  }
   function show() {
     var p = game.pos;
-    statusEl.textContent = teams.length ? teams.length + ' team' + (teams.length === 1 ? '' : 's') : '';
+    setStatus();
     if (!API || !PIN) return showSetup();
     document.getElementById('restartBtn').style.display = WATCH ? 'none' : '';
     if (p.phase === 'lobby') return showLobby();
@@ -2976,7 +3073,7 @@ var qrcode = function() {
 
   function joinUrl() {
     var base = location.href.replace(/quiz-host\.html.*$/, 'quiz.html');
-    return base + '?v=15&api=' + encodeURIComponent(API);
+    return base + '?v=16&api=' + encodeURIComponent(API);
   }
   function qrImg(text) {
     var qr = qrcode(0, 'M'); qr.addData(text); qr.make();
@@ -2991,7 +3088,7 @@ var qrcode = function() {
     renderChips();
     setControls('<button class="small" id="resetBtn">New quiz (clear teams)</button>' + nextBtn('Start the quiz', !teams.length));
     wireNext();
-    document.getElementById('resetBtn').onclick = restartQuiz;
+    var rb = document.getElementById('resetBtn'); if (rb) rb.onclick = restartQuiz;
   }
   function renderChips() {
     var box = document.getElementById('teamChips'); if (!box) return;
@@ -3057,7 +3154,7 @@ var qrcode = function() {
   function playersCount(isTB) { return isTB && game.tb ? game.tb.players.length : teams.length; }
   function updateAnswered(q, isTB) {
     var el = document.getElementById('answered'); if (!el) return;
-    el.textContent = answeredCount + ' of ' + playersCount(isTB) + ' teams answered';
+    el.textContent = countAnswered(q, isTB) + ' of ' + playersCount(isTB) + ' teams answered';
   }
   function tick(q, isTB) {
     var p = game.pos;
@@ -3070,10 +3167,10 @@ var qrcode = function() {
       tm.classList.toggle('low', left < 10000);
       secs.textContent = Math.ceil(left / 1000) + ' s';
       updateAnswered(q, isTB);
-      var everyone = answeredCount >= playersCount(isTB) && playersCount(isTB) > 0;
+      var everyone = countAnswered(q, isTB) >= playersCount(isTB) && playersCount(isTB) > 0;
       if (left <= 0 || everyone) {
         if (everyone) { var a = document.getElementById('answered'); if (a) a.textContent = 'Everyone has answered! 🎉'; }
-        setTimeout(function () { if (!WATCH && game.pos === p) next(); }, everyone ? 800 : 300);
+        setTimeout(function () { if (!WATCH && game.pos === p) next(); }, everyone ? 400 : 250);
         return;
       }
     }
@@ -3094,8 +3191,8 @@ var qrcode = function() {
       '<div class="revtop"><div><div class="muted" style="font-size:1.6vw">' + rname(r) + ' · Question ' + (qi + 1) + ' of ' + ROUNDS[r].qs.length + '</div>' +
       '<div style="font-size:2.6vw;margin:.4vw 0 .8vw">' + esc(q.text) + '</div>' +
       '<div class="ans">Answer: <b>' + esc(answerLine(q)) + '</b></div></div>' + (pic ? '<div class="pic">' + pic + '</div>' : '') + '</div>' +
-      (game.pos.loading ? '<div class="muted" style="font-size:2vw">⏳ Checking the answers…</div>' : '<div id="marks"></div>' + (WATCH ? '' : '<div class="hint">Tap a team to change its mark.</div>')) + '</div></div>';
-    setControls(nextBtn(qi + 1 < ROUNDS[r].qs.length ? 'Next question' : 'Scores on the doors', game.pos.loading));
+      '<div id="marks"></div>' + (WATCH ? '' : '<div class="hint">Tap a team to change its mark.</div>') + '</div></div>';
+    setControls(nextBtn(qi + 1 < ROUNDS[r].qs.length ? 'Next question' : 'Scores on the doors'));
     wireNext();
     refreshMarks();
   }
@@ -3105,23 +3202,27 @@ var qrcode = function() {
     var q = p.phase === 'review' ? ROUNDS[p.r].qs[p.q] : p.phase === 'tbClosed' ? TIEBREAK[p.t] : null;
     if (!q) return;
     var marks = game.marks[q.qid] || {};
+    var waiting = p.closedAt && srvNow() - p.closedAt < 5000; // late answers can still land for a few seconds
     var list = (p.phase === 'tbClosed' && game.tb ? teams.filter(function (t) { return game.tb.players.indexOf(t.id) >= 0 || (marks[t.id]); }) : teams);
     if (q.type === 'draw') {
-      box.className = 'gallery';
+      var nT = list.length, gRows = nT <= 5 ? 1 : nT <= 16 ? 2 : 3, gCols = Math.max(5, Math.ceil(nT / gRows));
+      box.className = 'gallery' + (gCols > 5 ? ' many' : '');
+      box.style.gridTemplateColumns = 'repeat(' + gCols + ', 1fr)';
+      box.style.setProperty('--th', gRows === 1 ? '20vh' : gCols > 5 ? (gRows === 2 ? '9vh' : '6vh') : '10.5vh');
       box.innerHTML = list.map(function (t) {
         var m = marks[t.id], d = drawings[q.qid] && drawings[q.qid][t.id];
         var cls = m && m.p ? 'ok' : '';
-        var sym = !m ? '—' : m.by === 'pending' ? '…' : m.p ? '✓' : '✗';
-        return '<button class="tile ' + cls + '" data-id="' + esc(t.id) + '">' + (d ? '<img alt="Drawing by ' + esc(t.name) + '" src="' + d + '">' : '<div style="aspect-ratio:4/3;display:grid;place-items:center;color:#9aa3b2">No drawing</div>') +
+        var sym = !m ? (waiting ? '…' : '—') : m.by === 'pending' ? '…' : m.p ? '✓' : '✗';
+        return '<button class="tile ' + cls + '" data-id="' + esc(t.id) + '">' + (d ? '<img alt="Drawing by ' + esc(t.name) + '" src="' + d + '">' : '<div class="nodraw">' + (waiting && !m ? 'Waiting…' : 'No drawing') + '</div>') +
           '<div class="nm"><span>' + esc(t.name) + '</span><span>' + sym + '</span></div><div class="why">' + esc(m ? (m.by === 'pending' ? 'Claude is looking…' : m.r || '') : '') + '</div></button>';
       }).join('');
     } else {
-      box.className = 'marks';
+      box.className = 'marks'; box.style.gridTemplateColumns = '';
       box.innerHTML = list.map(function (t) {
         var m = marks[t.id];
-        var cls = !m ? 'no' : m.by === 'pending' ? 'wait' : m.p ? 'ok' : 'no';
-        var sym = !m ? '—' : m.by === 'pending' ? '…' : m.p ? '✓' : '✗';
-        var v = m ? showVal(q, m.v) : 'no answer';
+        var cls = !m ? (waiting ? 'wait' : 'no') : m.by === 'pending' ? 'wait' : m.p ? 'ok' : 'no';
+        var sym = !m ? (waiting ? '…' : '—') : m.by === 'pending' ? '…' : m.p ? '✓' : '✗';
+        var v = m ? showVal(q, m.v) : (waiting ? 'waiting…' : 'no answer');
         return '<button class="mk ' + cls + '" data-id="' + esc(t.id) + '"><span class="sym">' + sym + '</span><span>' + esc(t.name) + '<br><span class="val">' + esc(v) + '</span></span></button>';
       }).join('');
     }
@@ -3149,15 +3250,19 @@ var qrcode = function() {
     var order0 = teams.slice().sort(function (a, b) { return (prev[b.id] || 0) - (prev[a.id] || 0) || a.name.localeCompare(b.name); });
     var order1 = teams.slice().sort(function (a, b) { return now[b.id] - now[a.id] || a.name.localeCompare(b.name); });
     var max = Math.max(1, Math.max.apply(null, order1.map(function (t) { return now[t.id]; })));
-    var avail = window.innerHeight * 0.56;
-    var rowH = Math.min(avail / Math.max(teams.length, 1), window.innerHeight * 0.09);
     stage.innerHTML = '<div class="panel scores"><h1>🏆 Scores on the doors! <span class="muted" style="font-size:2vw">after ' + (ROUNDS[r].bonus ? 'the Bonus round' : 'Round ' + (r + 1)) + '</span></h1>' +
-      '<div class="chart" id="chart" style="height:' + (rowH * teams.length) + 'px"></div></div>';
+      '<div class="chart" id="chart"></div></div>';
     var chart = document.getElementById('chart');
+    // room inside the frame: its tallest allowed height, less its padding and the title
+    var vw = window.innerWidth / 100, h1 = stage.querySelector('h1');
+    var avail = (window.innerHeight - 235 - 2.4 * vw) - 4 * vw - (h1.offsetHeight + 1.2 * vw) - 6;
+    var rowH = Math.max(18, Math.min(avail / Math.max(teams.length, 1), window.innerHeight * 0.09));
+    var rowFont = Math.min(2 * vw, rowH * 0.68);
+    chart.style.height = (rowH * teams.length) + 'px';
     var rows = {};
     order0.forEach(function (t, i) {
       var el = document.createElement('div');
-      el.className = 'row'; el.style.height = rowH + 'px'; el.style.transform = 'translateY(' + (i * rowH) + 'px)';
+      el.className = 'row'; el.style.height = rowH + 'px'; el.style.fontSize = rowFont + 'px'; el.style.transform = 'translateY(' + (i * rowH) + 'px)';
       el.innerHTML = '<div class="rank"></div><div class="nm"></div><div class="track"><div class="fill"></div><span class="val"></span><span class="plus"></span></div>';
       el.querySelector('.nm').textContent = t.name;
       el.querySelector('.fill').style.background = colourFor(t.id);
@@ -3239,7 +3344,7 @@ var qrcode = function() {
     if (!confirm('Restart the quiz? This clears all teams, answers and scores. The iPads go back to the join screen.')) return;
     post({ action: 'reset' }).then(function (r) {
       if (!r.ok) { toast('Could not restart: ' + (r.error || '')); return; }
-      LS.set('session', ''); teams = []; drawings = {};
+      LS.set('session', ''); teams = []; teamsV = null; drawings = {}; seen = {}; archived = {}; aiQueue = []; lastSent = '';
       if (ROUNDS[ROUNDS.length - 1] === BONUS) ROUNDS.pop();
       game = { pos: { phase: 'lobby' }, marks: {}, colours: {}, tb: null, prevTotals: {} };
       clearTimeout(tickHandle); save(); show();
@@ -3247,25 +3352,59 @@ var qrcode = function() {
   }
   document.getElementById('restartBtn').onclick = restartQuiz;
 
-  // ================= POLLING =================
-  function poll() {
-    if (!API || !PIN) return setTimeout(poll, 2000);
-    get('state').then(function (r) {
-      if (!r.ok) return;
-      serverOffset = r.now - Date.now();
-      liveState = r.state;
-      answeredCount = r.answeredCount || 0;
-      if (r.sv !== 2 && !poll.warned) { poll.warned = true; toast('Your Apps Script is an older version. Paste in the new quiz-apps-script.gs and deploy a new version to make the quiz faster.'); }
-      if (r.teamCount !== teams.length || game.pos.phase === 'lobby') refreshTeams();
-    }).catch(function () {}).then(function () { setTimeout(poll, game.pos.phase === 'question' || game.pos.phase === 'tbQuestion' ? 1000 : 2000); });
+  // ================= KEEPING UP TO DATE =================
+  // One request that the server holds open until something changes (a team joins, an answer
+  // arrives, the quiz moves on). So the screen updates almost at once, with far fewer requests.
+  function applyTeams(list, tv) {
+    var changed = JSON.stringify(list) !== JSON.stringify(teams);
+    teams = list; teamsV = tv;
+    if (changed) { setStatus(); if (game.pos.phase === 'lobby') renderChips(); }
   }
-  function refreshTeams() {
-    return post({ action: 'teams' }).then(function (r) {
-      if (!r.ok) return;
-      var changed = JSON.stringify(r.teams) !== JSON.stringify(teams);
-      teams = r.teams;
-      if (changed) { statusEl.textContent = teams.length + ' team' + (teams.length === 1 ? '' : 's'); if (game.pos.phase === 'lobby') renderChips(); }
-    }).catch(function () {});
+  function takeState(r) {
+    serverOffset = r.now - Date.now();
+    if (r.state && (!liveState || r.state.v >= (liveState.v || 0))) liveState = r.state;
+    if (r.sv && r.sv !== SV) { SV = r.sv; setStatus(); }
+  }
+  var loopStarted = false;
+  function hostLoop() {
+    loopStarted = true;
+    if (!API || !PIN) return setTimeout(hostLoop, 1500);
+    var t0 = Date.now(), cq = currentQ(), qid = cq ? cq.qid : null;
+    var done = function (changed, failed) { setTimeout(hostLoop, failed ? 1500 : changed ? 40 : Math.max(40, 1000 - (Date.now() - t0))); };
+    if (SV >= 3) {
+      var body = { action: 'hostPoll', v: liveState ? liveState.v : -1, tv: teamsV, hold: 3500 };
+      if (qid) { body.qid = qid; body.n = Object.keys(seen[qid] || {}).length; body.have = Object.keys(drawings[qid] || {}); }
+      if (WATCH) { body.wantGame = 1; body.gv = watchGV; }
+      post(body, 15000).then(function (r) {
+        if (!r.ok) return done(false, true);
+        try {
+          takeState(r);
+          if (r.teams) applyTeams(r.teams, r.tv);
+          if (WATCH && r.game !== undefined) adoptGame(r.game, r.gv);
+          if (qid && r.answers) ingest(qid, r.answers, r.drawings);
+        } catch (e) { console.error(e); }
+        done(!!r.ch, false);
+      }, function () { done(false, true); });
+      return;
+    }
+    // ----- older Apps Script (versions 1 and 2): the same result with more, slower requests -----
+    var first = WATCH ? post({ action: 'loadGame' }).then(function (g) { if (g.ok) { applyTeams(g.teams || [], null); adoptGame(g.game, null); } }) : Promise.resolve();
+    first.then(function () { return get('state'); }).then(function (r) {
+      if (!r.ok) throw new Error('state');
+      takeState(r);
+      var jobs = [];
+      if (!WATCH && (r.teamCount !== teams.length || game.pos.phase === 'lobby')) jobs.push(post({ action: 'teams' }).then(function (t) { if (t.ok) applyTeams(t.teams, null); }));
+      var stQid = r.state && r.state.question && r.state.question.qid;
+      if (qid && stQid === qid && (r.answeredCount || 0) !== Object.keys(seen[qid] || {}).length) {
+        jobs.push(post({ action: 'answers', qid: qid }).then(function (a) {
+          if (!a.ok) return;
+          var map = {}, dr = {};
+          a.answers.forEach(function (x) { map[x.teamId] = { t: x.time, v: x.value, d: x.drawing ? 1 : 0 }; if (x.drawing) dr[x.teamId] = x.drawing; });
+          ingest(qid, map, dr);
+        }));
+      }
+      return Promise.all(jobs);
+    }).then(function () { done(false, false); }).catch(function () { done(false, true); });
   }
 
   document.addEventListener('keydown', function (e) {
@@ -3313,46 +3452,53 @@ var qrcode = function() {
   })();
 
   // ================= START =================
-  // ----- watch-only screen: follow the main screen's saved position and marks -----
-  var lastPosKey = '';
-  function watchSync() {
-    post({ action: 'loadGame' }).then(function (r) {
-      if (!r.ok) return;
-      teams = r.teams || [];
-      var g = r.game || { pos: { phase: 'lobby' }, marks: {}, colours: {}, tb: null, prevTotals: {} };
-      if (g.bonus) addBonus(); else if (ROUNDS[ROUNDS.length - 1] === BONUS) ROUNDS.pop();
-      var key = JSON.stringify(g.pos);
-      var marksChanged = JSON.stringify(g.marks) !== JSON.stringify(game.marks);
-      game = g; game.marks = game.marks || {}; game.colours = game.colours || {};
-      if (key !== lastPosKey) {
-        lastPosKey = key; show();
-        var p = game.pos;
-        if (p.phase === 'review' && !p.loading) fetchAndMark(ROUNDS[p.r].qs[p.q]);
-        if (p.phase === 'tbClosed' && !p.loading) fetchAndMark(TIEBREAK[p.t]);
-      } else if (marksChanged) refreshMarks();
-      if (game.pos.phase === 'lobby') renderChips();
-    }).catch(function () {}).then(function () { setTimeout(watchSync, 2000); });
+  // ----- watch-only screen: follows the main screen's position and marks -----
+  var watchGV = null, lastPosKey = '';
+  function adoptGame(g, gv) {
+    watchGV = gv;
+    g = fatMarks(g || { pos: { phase: 'lobby' }, marks: {}, colours: {}, tb: null, prevTotals: {} });
+    if (g.bonus) addBonus(); else if (ROUNDS[ROUNDS.length - 1] === BONUS) ROUNDS.pop();
+    var key = JSON.stringify(g.pos);
+    var marksChanged = JSON.stringify(g.marks) !== JSON.stringify(game.marks);
+    game = g;
+    if (key !== lastPosKey) {
+      lastPosKey = key; show();
+      if (g.pos.closedAt) setTimeout(refreshMarks, Math.max(200, 5200 - (srvNow() - g.pos.closedAt)));
+    }
+    else if (marksChanged) refreshMarks();
+    if (game.pos.phase === 'lobby') renderChips();
   }
   function boot() {
-    if (WATCH) { document.getElementById('restartBtn').style.display = 'none'; statusEl.parentNode.insertAdjacentHTML('afterbegin', '<span class="small" style="opacity:.7">👀 Watch only</span>'); watchSync(); return; }
-    try { var g = JSON.parse(LS.get('game') || 'null'); if (g) game = g; } catch (e) {}
-    post({ action: 'loadGame' }).then(function (r) {
-      if (r.ok) {
-        teams = r.teams || [];
-        var sess = r.state && r.state.session;
-        if (sess && LS.get('session') && LS.get('session') !== sess) game = { pos: { phase: 'lobby' }, marks: {}, colours: {}, tb: null, prevTotals: {} };
-        var localFresh = !game.pos || game.pos.phase === 'lobby';
-        if (r.game && localFresh && r.game.pos && r.game.pos.phase !== 'lobby') { game = r.game; game.marks = game.marks || {}; game.colours = game.colours || {}; }
-        if (r.state && r.state.session && LS.get('session') !== r.state.session) LS.set('session', r.state.session);
-      }
-      if (game.bonus) addBonus();
-      show();
-      // re-fetch drawings for a review in progress
-      if (game.pos.phase === 'review') { game.pos.loading = false; fetchAndMark(ROUNDS[game.pos.r].qs[game.pos.q]).then(function () { show(); }); }
-    }).catch(function () { show(); toast('Could not reach the quiz server.'); });
+    // find out which Apps Script version is deployed, then start
+    get('state').then(function (r) { if (r && r.ok) { SV = r.sv || 1; takeState(r); } else SV = SV || 1; })
+      .catch(function () { SV = SV || 1; })
+      .then(function () {
+        if (SV < 3) toast('Your Apps Script is an older version, so the quiz runs slower. Paste in the new quiz-apps-script.gs and deploy a new version.');
+        if (WATCH) {
+          document.getElementById('restartBtn').style.display = 'none';
+          if (!document.getElementById('watchTag')) statusEl.parentNode.insertAdjacentHTML('afterbegin', '<span class="small" id="watchTag" style="opacity:.7">👀 Watch only</span>');
+          try { show(); } catch (e) { console.error(e); }
+          if (!loopStarted) hostLoop();
+          return;
+        }
+        try { var g = JSON.parse(LS.get('game') || 'null'); if (g) game = fatMarks(g); } catch (e) {}
+        post({ action: 'loadGame' }).then(function (r) {
+          if (r.ok) {
+            teams = r.teams || [];
+            var sess = r.state && r.state.session;
+            if (sess && LS.get('session') && LS.get('session') !== sess) game = { pos: { phase: 'lobby' }, marks: {}, colours: {}, tb: null, prevTotals: {} };
+            var localFresh = !game.pos || game.pos.phase === 'lobby';
+            if (r.game && localFresh && r.game.pos && r.game.pos.phase !== 'lobby') game = fatMarks(r.game);
+            if (r.state && r.state.session && LS.get('session') !== r.state.session) LS.set('session', r.state.session);
+          }
+          if (game.bonus) addBonus();
+          if (game.pos.phase === 'tbClosed' && game.pos.loading) setTimeout(resolveTB, 3000);
+          show();
+        }).catch(function (e) { console.error(e); try { show(); } catch (x) {} toast('Could not reach the quiz server.'); })
+          .then(function () { if (!loopStarted) hostLoop(); });
+      });
   }
   if (!API || !PIN) showSetup(); else boot();
-  poll();
 })();
 </script>
 </body>

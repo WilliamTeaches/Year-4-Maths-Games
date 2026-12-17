@@ -90,7 +90,7 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
 <canvas id="snow" aria-hidden="true"></canvas>
 <div id="app">
   <header>
-    <div class="title"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:13px;opacity:.6">v15</small></div>
+    <div class="title"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:13px;opacity:.6">v16</small></div>
     <div class="team" id="teamTag" hidden></div>
   </header>
   <main id="main"></main>
@@ -120,13 +120,20 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   // ---------- network ----------
+  // every request has a time limit, so one lost request can never leave an iPad stuck
+  function fetchJson(url, opts, ms) {
+    var ctl = window.AbortController ? new AbortController() : null;
+    if (ctl) opts.signal = ctl.signal;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms);
+    return fetch(url, opts).then(function (r) { return r.json(); })
+      .then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); throw e; });
+  }
   function get(action, extra) {
     var u = API + (API.indexOf('?') >= 0 ? '&' : '?') + 'action=' + action + (extra || '') + '&_=' + Date.now();
-    return fetch(u, { redirect: 'follow' }).then(function (r) { return r.json(); });
+    return fetchJson(u, { redirect: 'follow' }, 10000);
   }
   function post(body) {
-    return fetch(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json(); });
+    return fetchJson(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }, 25000);
   }
 
   // ---------- screens ----------
@@ -371,13 +378,23 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
     info('🎄', 'Y3 Christmas Quiz', 'Look at the big screen.');
   }
 
-  var fails = 0;
+  var fails = 0, SV = 0;
+  function isWaitPhase(ph) { return ph === 'closed' || ph === 'roundIntro' || ph === 'tbIntro'; }
   function poll() {
     if (!API) { showNoApi(); return; }
-    get('state', me.id ? '&team=' + encodeURIComponent(me.id) : '').then(function (r) {
+    var t0 = Date.now(), failed = false, moved = false;
+    var phase = state && state.phase;
+    // between questions (answer on the big screen, "get ready" screens) the server holds the request
+    // open and answers the moment the big screen moves on, so the next question appears almost at once
+    var waitingForGo = !!me.id && isWaitPhase(phase);
+    var extra = me.id ? '&team=' + encodeURIComponent(me.id) : '';
+    if (waitingForGo && SV >= 3) extra += '&v=' + state.v + '&hold=3500';
+    get('state', extra).then(function (r) {
       fails = 0; document.getElementById('conn').style.display = 'none';
       if (!r.ok) return;
+      SV = r.sv || 1;
       serverOffset = r.now - Date.now();
+      moved = !state || !r.state || state.v !== r.state.v;
       state = r.state || {};
       youAnswered = !!r.youAnswered;
       if (me.id && r.teamKnown === false) { LS.del('team'); LS.del('name'); me = {}; setTeamTag(); lastKey = ''; }
@@ -385,8 +402,18 @@ canvas#pad { width: min(calc(100% - 150px), calc((100dvh - 320px) * 4 / 3)); fle
       if (current && current.type && !current.sent && state.phase === 'question' && current.qid === (state.question && state.question.qid)) return; // keep working
       render(false);
     }).catch(function () {
+      failed = true;
       fails++; if (fails > 2) document.getElementById('conn').style.display = 'block';
-    }).then(function () { setTimeout(poll, 1200); });
+    }).then(function () {
+      var took = Date.now() - t0, gap;
+      var working = current && current.type && !current.sent && state && state.phase === 'question';
+      var nowWaiting = !!me.id && state && isWaitPhase(state.phase);
+      if (failed) gap = 1500;
+      else if (nowWaiting) gap = moved ? 50 : Math.max(50, 700 - took);  // ask again straight away
+      else if (working) gap = 2500;                                       // busy answering: only check for an early stop
+      else gap = 1300;
+      setTimeout(poll, gap);
+    });
   }
 
   // ---------- snow ----------
