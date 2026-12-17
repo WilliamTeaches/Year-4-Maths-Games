@@ -125,7 +125,7 @@ h1 { font-weight: normal; margin: 0; }
 <canvas id="snow" aria-hidden="true"></canvas>
 <svg class="lights" id="lights" aria-hidden="true"></svg>
 <div id="app">
-  <div class="bar"><div class="brand"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:1vw;opacity:.6">v13</small></div><div style="display:flex;align-items:center;gap:1.2vw"><div class="status" id="status"></div><button class="small" id="restartBtn" title="Clear all teams and answers and go back to the QR code">↺ Restart quiz</button></div></div>
+  <div class="bar"><div class="brand"><span aria-hidden="true">🎄</span> Y3 Christmas Quiz <small style="font-size:1vw;opacity:.6">v14</small></div><div style="display:flex;align-items:center;gap:1.2vw"><div class="status" id="status"></div><button class="small" id="restartBtn" title="Clear all teams and answers and go back to the QR code">↺ Restart quiz</button></div></div>
   <div class="stage" id="stage"></div>
   <div class="controls" id="controls"></div>
 </div>
@@ -2450,6 +2450,16 @@ var qrcode = function() {
       { type: 'choice', text: 'Which Tudor queen loved wearing wigs?', options: ['Mary I', 'Elizabeth I', 'Anne Boleyn', 'Jane Seymour'], answer: 1 },
       { type: 'draw', text: 'Draw a Tudor rose.', answerText: 'A rose with red outer petals and a white middle', criteria: 'A rose or flower shape with petals. Ideally red outer petals and a white or lighter centre, but any clear rose or flower counts.', revealPic: 'rose' }
     ]},
+    { title: 'Rocks and the Earth', emoji: '🌋', qs: [
+      { type: 'text', text: 'Name the three types of rock.', all: ['igneous', 'sedimentary', 'metamorphic'], answerText: 'Igneous, sedimentary and metamorphic', criteria: 'All three of igneous, sedimentary and metamorphic, in any order' },
+      { type: 'choice', text: 'Granite is which type of rock?', options: ['Igneous', 'Sedimentary', 'Metamorphic'], answer: 0, pic: 'granite' },
+      { type: 'choice', text: 'Which of these rocks is metamorphic?', options: ['Granite', 'Chalk', 'Marble', 'Obsidian'], answer: 2 },
+      { type: 'choice', text: 'What do we call melted rock when it comes out of a volcano?', options: ['Magma', 'Lava', 'Mud', 'Steam'], answer: 1, revealPic: 'volcano', answerText: 'Lava (underground it is called magma)' },
+      { type: 'choice', text: 'About how hot is the inner core?', options: ['52°C', '520°C', '5,200°C', '52,000°C'], answer: 2 },
+      { type: 'choice', text: 'Obsidian is a shiny black rock. Which type of rock is it?', options: ['Igneous', 'Sedimentary', 'Metamorphic'], answer: 0 },
+      { type: 'choice', text: 'Limestone and chalk are which type of rock?', options: ['Igneous', 'Sedimentary', 'Metamorphic'], answer: 1 },
+      { type: 'draw', text: 'Draw and label the four layers of the Earth.', answerText: 'Crust, mantle, outer core, inner core', criteria: 'Circles inside each other (or a cut-away Earth) showing layers. Give the point if it shows four layers, or has at least three correct labels from crust, mantle, outer core and inner core. Labels may be misspelt.', revealPic: 'earth' }
+    ]},
     { title: 'Tudor Christmas', emoji: '🎄', qs: [
       { type: 'number', text: 'How many days did Christmas last in Tudor times?', answer: 12 },
       { type: 'choice', text: 'How did Tudors decorate their homes at Christmas?', options: ['Fairy lights and tinsel', 'Holly, ivy and bay', 'Balloons and banners', 'Paper chains and baubles'], answer: 1, revealPic: 'holly' },
@@ -2459,6 +2469,16 @@ var qrcode = function() {
       { type: 'choice', text: 'What does "evergreen" mean?', options: ['A plant that keeps its leaves all year', 'A plant that turns red in autumn', 'A plant that only grows in spring', 'A plant that grows in water'], answer: 0 },
       { type: 'choice', text: 'Were minstrels musicians or jugglers?', options: ['Musicians', 'Jugglers'], answer: 0 },
       { type: 'draw', text: 'Draw one plant the Tudors used to decorate their homes at Christmas.', answerText: 'Holly, ivy, bay or mistletoe', criteria: 'A plant such as holly (spiky leaves, maybe red berries), ivy (leaves on a trailing stem), bay leaves or mistletoe. Any clear leafy plant, branch or Christmas tree counts.', revealPic: 'holly' }
+    ]},
+    { title: 'Maths Magic', emoji: '🔢', qs: [
+      { type: 'number', text: '20 × 5 = ?', answer: 100 },
+      { type: 'number', text: '4 × 8 = ?', answer: 32, revealPic: 'array' },
+      { type: 'number', text: '315 − 7 = ?', answer: 308 },
+      { type: 'number', text: '95 + ? = 100', answer: 5, pic: 'numberline' },
+      { type: 'number', text: 'A shop has 134 sandwiches. It sells 42. How many sandwiches are left?', answer: 92, pic: 'barmodel' },
+      { type: 'number', text: '9 × 4 = ?', answer: 36 },
+      { type: 'choice', text: '100 cm is the same as…', options: ['1 m', '10 m', '100 m', '1,000 m'], answer: 0 },
+      { type: 'draw', text: 'Draw an array to show 4 × 3.', answerText: '4 rows of 3 (or 3 rows of 4): 12 altogether', criteria: 'An array of 12 dots, circles or objects in equal rows: 4 rows of 3 or 3 rows of 4. Give the point if it is clearly 12 objects in a grid of equal rows.', revealPic: 'array43' }
     ]},
     { title: 'Our Local History', emoji: '🏰', qs: [
       { type: 'text', text: 'What is the big yellow house on the hill in Stoke Park called?', accept: ['dower house', 'the dower house', 'dower', 'dowerhouse'], answerText: 'The Dower House', pic: 'dower' },
@@ -2470,16 +2490,6 @@ var qrcode = function() {
       { type: 'tf', text: 'True or false: a proclamation is an announcement from the king or queen.', answer: true },
       { type: 'draw', text: 'Draw the Dower House.', answerText: 'A big house on a hill', criteria: 'A large house or castle-like building (towers or lots of windows), ideally on a hill. Yellow is a bonus but not needed.', revealPic: 'dower' }
     ]},
-    { title: 'Rocks and the Earth', emoji: '🌋', qs: [
-      { type: 'text', text: 'Name the three types of rock.', all: ['igneous', 'sedimentary', 'metamorphic'], answerText: 'Igneous, sedimentary and metamorphic', criteria: 'All three of igneous, sedimentary and metamorphic, in any order' },
-      { type: 'choice', text: 'Granite is which type of rock?', options: ['Igneous', 'Sedimentary', 'Metamorphic'], answer: 0, pic: 'granite' },
-      { type: 'choice', text: 'Which of these rocks is metamorphic?', options: ['Granite', 'Chalk', 'Marble', 'Obsidian'], answer: 2 },
-      { type: 'choice', text: 'What do we call melted rock when it comes out of a volcano?', options: ['Magma', 'Lava', 'Mud', 'Steam'], answer: 1, revealPic: 'volcano', answerText: 'Lava (underground it is called magma)' },
-      { type: 'choice', text: 'About how hot is the inner core?', options: ['52°C', '520°C', '5,200°C', '52,000°C'], answer: 2 },
-      { type: 'choice', text: 'Obsidian is a shiny black rock. Which type of rock is it?', options: ['Igneous', 'Sedimentary', 'Metamorphic'], answer: 0 },
-      { type: 'choice', text: 'Limestone and chalk are which type of rock?', options: ['Igneous', 'Sedimentary', 'Metamorphic'], answer: 1 },
-      { type: 'draw', text: 'Draw and label the four layers of the Earth.', answerText: 'Crust, mantle, outer core, inner core', criteria: 'Circles inside each other (or a cut-away Earth) showing layers. Give the point if it shows four layers, or has at least three correct labels from crust, mantle, outer core and inner core. Labels may be misspelt.', revealPic: 'earth' }
-    ]},
     { title: 'Story Time', emoji: '📚', qs: [
       { type: 'text', text: 'What is the boy called in Ocean Meets Sky?', accept: ['finn', 'fin', 'phin'], answerText: 'Finn' },
       { type: 'text', text: 'What is the name of the chocolate-loving monster?', accept: ['grendel', 'grendle', 'grendal', 'grendell'], answerText: 'Grendel' },
@@ -2489,16 +2499,6 @@ var qrcode = function() {
       { type: 'text', text: 'In Cyborg Cat, what is the name of the gang that Ade is in?', accept: ['parsons road gang', 'the parsons road gang', 'parsons road', 'parsons rd gang', 'parsons gang', 'parson road gang'], answerText: 'The Parsons Road Gang', criteria: 'The Parsons Road Gang (Parsons Road on its own also counts; ignore spelling)' },
       { type: 'choice', text: 'What was the wish that Grendel made?', options: ['That everything he touched would turn into chocolate', 'That he could fly', 'That he would become invisible', 'That he could live in a castle'], answer: 0 },
       { type: 'draw', text: "Draw Finn's boat.", answerText: 'Any boat, ideally with a sail', criteria: 'Any boat (a boat shape, ideally on water, with a sail or mast).' }
-    ]},
-    { title: 'Maths Magic', emoji: '🔢', qs: [
-      { type: 'number', text: '20 × 5 = ?', answer: 100 },
-      { type: 'number', text: '4 × 8 = ?', answer: 32, revealPic: 'array' },
-      { type: 'number', text: '315 − 7 = ?', answer: 308 },
-      { type: 'number', text: '95 + ? = 100', answer: 5, pic: 'numberline' },
-      { type: 'number', text: 'A shop has 134 sandwiches. It sells 42. How many sandwiches are left?', answer: 92, pic: 'barmodel' },
-      { type: 'number', text: '9 × 4 = ?', answer: 36 },
-      { type: 'choice', text: '100 cm is the same as…', options: ['1 m', '10 m', '100 m', '1,000 m'], answer: 0 },
-      { type: 'draw', text: 'Draw an array to show 4 × 3.', answerText: '4 rows of 3 (or 3 rows of 4): 12 altogether', criteria: 'An array of 12 dots, circles or objects in equal rows: 4 rows of 3 or 3 rows of 4. Give the point if it is clearly 12 objects in a grid of equal rows.', revealPic: 'array43' }
     ]}
   ];
   var TIEBREAK = [
@@ -2972,7 +2972,7 @@ var qrcode = function() {
 
   function joinUrl() {
     var base = location.href.replace(/quiz-host\.html.*$/, 'quiz.html');
-    return base + '?v=13&api=' + encodeURIComponent(API);
+    return base + '?v=14&api=' + encodeURIComponent(API);
   }
   function qrImg(text) {
     var qr = qrcode(0, 'M'); qr.addData(text); qr.make();
