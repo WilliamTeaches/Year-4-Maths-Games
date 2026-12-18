@@ -73,6 +73,9 @@ main { max-width: 1040px; margin: 0 auto; padding: 16px 18px 40px; }
 .classsw .btn.alt { background: #fff; color: var(--ink); border: 3px solid #b9bfc9; font-size: 20px; padding: 10px 22px; }
 .slot.stop.tapped { outline: 6px solid var(--ok); outline-offset: 3px; }
 .slot.filled { border-style: solid; }
+.slot.tail { background: #eaf6e5; border-color: #4f9a3d; min-width: 260px; }
+.cardx.what { background: #8fcf7f; }
+.cardx.where { background: #80b6ea; }
 .slot.desc { background: #efe6fb; border-color: #8f6fc9; min-width: 200px; }
 .cardx.desc { background: #c6a8ec; }
 .cardx .bh { font-size: 15px; font-weight: 700; letter-spacing: .02em; background: rgba(255,255,255,.65); border-radius: 8px; padding: 2px 7px; margin-right: 8px; }
@@ -426,6 +429,73 @@ var STEPS = {
                   { who: [['The man', '👨'], ['Kit', '👧']], doing: ['runs', 'waves'] }, { who: [['The fish', '🐟']], doing: ['swims', 'reads'], bad: ['The fish|reads'] },
                   { who: [['The king', '🤴']], doing: ['claps'] }] },
         check: { type: 'show', pass: 4 } }
+    }
+  },
+  5: {
+    role: 'verb',
+    roleText: { word: 'what or where', kidTxt: 'who, doing and a what or where', ask: 'The learner adds a what or a where and says it with the full stop.', named: 'Added a what or where',
+      ownTxt: 'The learner says a sentence of their own with a what or a where, and taps the table at the full stop.', find: 'Build it: who, doing, then a what or where, then the full stop.' },
+    title: 'Add a what or where',
+    ican: 'I can add a what or where to my subject and verb.',
+    tell: 'A subject and a verb make a sentence. We can tell the reader more: what they did it to (what), or where they did it (where). The full stop goes at the end of the whole idea.',
+    watch: 'Watch for: a what that does not fit the verb (Tashi slept the basket), a full stop said after the verb, or the what or where card put first. Keep the little word (up, in, on, into) on the where card. Point to the capital letter at the start.',
+    next: 'Step 6: Complete or incomplete idea',
+    days: {
+      meet: { label: 'Meet it',
+        say: { intro: 'Tell me more. Say the start. Ask "Climbed what?" The learner says the whole sentence with a what and says "full stop": "Tashi climbed the hill. Full stop."',
+          items: ['Tashi climbed ...', 'The monkeys picked ...', 'The pickers carried ...'] },
+        act: { type: 'build', intro: 'Build together: who + doing + what. You build the first one (Tashi picked the tea.) and the learner reads it with the full stop. Then the learner builds two with you.',
+          items: [{ who: [['Tashi', '👧']], doing: ['picked'], tail: [['the tea', 'what']] },
+                  { who: [['The monkeys', '🐒']], doing: ['ate'], tail: [['the bananas', 'what']] },
+                  { who: [['The pickers', '🧺']], doing: ['carried'], tail: [['their baskets', 'what']] }],
+          early: [{ who: [['The girl', '👧']], doing: ['picks'], tail: [['the tea', 'what']], scene: '👧🍃' }, { who: [['The monkey', '🐒']], doing: ['eats'], tail: [['a banana', 'what']], scene: '🐒🍌' },
+                  { who: [['Mum', '👩']], doing: ['drinks'], tail: [['hot tea', 'what']], scene: '👩☕' }] },
+        check: { type: 'spoken', t: 'The monkeys ate ...', ask: 'Finish it with a what and say the full stop.',
+          adult: 'Say the start once. With no help, the learner finishes it with a what and says "full stop".' } },
+      practise: { label: 'Practise it',
+        say: { intro: 'Tell me more with a where. Say the start. Ask "Where?" The learner says the whole sentence with a where and says "full stop".',
+          items: ['The monkeys climbed ...', 'Tashi sat ...'] },
+        act: { type: 'build', intro: 'The learner builds who + doing + where and reads it with the full stop. One where card does not make sense.',
+          items: [{ who: [['The monkeys', '🐒']], doing: ['climbed'], tail: [['into the teapot', 'where'], ['into the trees', 'where']], bad: ['climbed|into the teapot'] },
+                  { who: [['Tashi', '👧']], doing: ['walked'], tail: [['up the path', 'where'], ['up the cup', 'where']], bad: ['walked|up the cup'] },
+                  { who: [['The mist', '🌫️']], doing: ['drifted'], tail: [['under the bed', 'where'], ['over the hills', 'where']], bad: ['drifted|under the bed'] }],
+          early: [{ who: [['The monkey', '🐒']], doing: ['sits'], tail: [['in the tree', 'where'], ['in the cup', 'where']], bad: ['sits|in the cup'], scene: '🐒🌳' },
+                  { who: [['The girl', '👧']], doing: ['walks'], tail: [['up the hill', 'where'], ['up the moon', 'where']], bad: ['walks|up the moon'], scene: '👧⛰️' },
+                  { who: [['The rain', '🌧️']], doing: ['falls'], tail: [['on the tea', 'where'], ['in the bed', 'where']], bad: ['falls|in the bed'], scene: '🌧️🌱' }] },
+        check: { type: 'spoken', t: 'Tashi walked ...', ask: 'Finish it with a where and say the full stop.',
+          adult: 'Say the start once. With no help, the learner finishes it with a where and says "full stop".' } },
+      paper: { label: 'On paper', sub: 'on the screen',
+        say: { intro: 'What or where? Say each sentence. The learner says which one was added: a what or a where.',
+          items: ['Tashi carried the basket.', 'The monkeys sat in the trees.', 'The Overseer weighed the tea.'] },
+        act: { type: 'build', intro: 'Swap the last card. The learner builds the sentence, reads it with the full stop, then builds it again with a different what. Three times.',
+          items: [{ who: [['Tashi', '👧']], doing: ['carried'], tail: [['the basket', 'what']] },
+                  { who: [['Tashi', '👧']], doing: ['carried'], tail: [['the tea', 'what']] },
+                  { who: [['Tashi', '👧']], doing: ['carried'], tail: [['the leaves', 'what']] }],
+          early: [{ who: [['The girl', '👧']], doing: ['has'], tail: [['a basket', 'what']], scene: '👧🧺' }, { who: [['The girl', '👧']], doing: ['has'], tail: [['a cup', 'what']], scene: '👧☕' },
+                  { who: [['The girl', '👧']], doing: ['has'], tail: [['a leaf', 'what']], scene: '👧🍃' }] },
+        check: { type: 'build', intro: 'One three part sentence built with no help, then read with the full stop.',
+          item: { who: [['The pickers', '🧺']], doing: ['picked'], tail: [['the leaves', 'what'], ['the clouds', 'what']], bad: ['picked|the clouds'] },
+          early: { who: [['The monkey', '🐒']], doing: ['climbs'], tail: [['up the tree', 'where']] } } },
+      use: { label: 'Use it',
+        say: { intro: 'The learner says three sentences of their own, each with a what or a where, and taps the table at each full stop. Tap after each one.', own: 3 },
+        act: { type: 'build', intro: 'Build it here, then in the build row of the drafting pocket. The learner copies it on the line, then touches the subject, the verb and the full stop.',
+          items: [{ who: [['The troop', '🐒'], ['The rain', '🌧️']], doing: ['played', 'fell'], tail: [['in the canopy', 'where'], ['on the terraces', 'where']], bad: ['The troop|fell', 'The rain|played'] },
+                  { who: [['The Overseer', '👨']], doing: ['weighed'], tail: [['the baskets', 'what'], ['the mountains', 'what']], bad: ['weighed|the mountains'] }],
+          early: [{ who: [['The cat', '🐱'], ['The monkey', '🐒']], doing: ['swings', 'sleeps'], tail: [['on the mat', 'where'], ['from the branch', 'where']], bad: ['The cat|swings', 'swings|on the mat', 'sleeps|from the branch'] },
+                  { who: [['The man', '👨']], doing: ['sips'], tail: [['hot tea', 'what']], scene: '👨☕' }] },
+        check: { type: 'spoken', t: 'The monkeys climbed up the trees.', ask: 'Name the subject and the verb.',
+          adult: 'Point to the sentence the learner copied. With no help, they name the subject and the verb.' } },
+      show: { label: 'Show it',
+        say: { intro: 'Tell me more, quickly. Say each start. The learner finishes it with a what or a where and says the full stop.',
+          items: ['The monkeys swung ...', 'Tashi picked ...', 'The rain fell ...', 'The pickers sang ...'] },
+        act: { type: 'build', nohelp: true, intro: 'No help. Four sentences from mixed cards. The learner builds each one, touches the full stop and reads it with the full stop.',
+          items: [{ who: [['The monkeys', '🐒']], doing: ['swung'], tail: [['from the branches', 'where'], ['the tea', 'what']], bad: ['swung|the tea'] },
+                  { who: [['Tashi', '👧'], ['The mist', '🌫️']], doing: ['picked'], tail: [['the leaves', 'what']], bad: ['The mist|picked'] },
+                  { who: [['The rain', '🌧️']], doing: ['fell', 'sang'], tail: [['on the hills', 'where']], bad: ['The rain|sang'] },
+                  { who: [['The pickers', '🧺']], doing: ['carried'], tail: [['the baskets', 'what'], ['the sun', 'what']], bad: ['carried|the sun'], first: 'doing' }],
+          early: [{ who: [['The monkey', '🐒']], doing: ['eats'], tail: [['a nut', 'what'], ['a cup', 'what']], bad: ['eats|a cup'] }, { who: [['The girl', '👧']], doing: ['sits'], tail: [['on the hill', 'where']] },
+                  { who: [['The rain', '🌧️'], ['The bird', '🐦']], doing: ['falls'], tail: [['on the tree', 'where']], bad: ['The bird|falls'] }, { who: [['Mum', '👩']], doing: ['drinks'], tail: [['hot tea', 'what']], first: 'doing' }] },
+        check: { type: 'show', pass: 3 } }
     }
   }
 };
@@ -812,39 +882,59 @@ function actSort(a, items) {
 /* build one sentence: it = { who: [[label, pic], ...], doing: [...], bad: ['who|verb' pairs that do not make sense], first: 'doing' (doing cards first in the tray) }
    The cards fill the frame left to right, so a doing card tapped first lands in the who slot and bounces back.
    Then the learner touches the full stop and reads it; the adult taps how the reading went. done({ ok, t, s, v, miss }) */
+function tailCard(label, sub) { return el('button', { class: 'cardx ' + (sub === 'where' ? 'where' : 'what'), type: 'button' }, [el('span', { class: 'bh' }, [sub]), label]); }
+/* a frame with a third slot (what or where, green as on the drafting pocket) for Step 5 */
+function frame3() {
+  var w = el('div', { class: 'slot who' }), d = el('div', { class: 'slot doing' }), t = el('div', { class: 'slot tail' }), s = el('div', { class: 'slot stop' }, [el('i')]);
+  var f = el('div', { class: 'frame' }, [
+    el('div', { class: 'slotcol' }, [el('div', { class: 'slotlab' }, ['★ subject (who)']), w]),
+    el('div', { class: 'slotcol' }, [el('div', { class: 'slotlab' }, ['★ verb (doing)']), d]),
+    el('div', { class: 'slotcol' }, [el('div', { class: 'slotlab' }, ['what or where']), t]),
+    el('div', { class: 'slotcol' }, [el('div', { class: 'slotlab' }, ['\u00a0']), s])]);
+  return { node: f, who: w, doing: d, tail: t, stop: s };
+}
+/* build one sentence: it = { who: [[label, pic], ...], doing: [...], tail: [[label, 'what' or 'where'], ...] (Step 5),
+   bad: ['who|verb', 'verb|what or where' pairs that do not make sense], first: 'doing' (doing cards first in the tray) }
+   The cards fill the frame left to right, so a card tapped out of order lands in the wrong slot and bounces back.
+   Then the learner touches the full stop and reads it; the adult taps how the reading went. done({ ok, t, s, v, x, miss }) */
 function buildOne(it, nohelp, done) {
-  var fr = frame(), fb = el('div', { class: 'fb' }), placed = [], errs = [], stage = 'build', finished = false;
-  var tray = el('div', { class: 'tray' }), cards = [];
+  var three = !!(it.tail && it.tail.length), fr = three ? frame3() : frame(), fb = el('div', { class: 'fb' }), placed = [], errs = [], stage = 'build', finished = false;
+  var slots = three ? [fr.who, fr.doing, fr.tail] : [fr.who, fr.doing], kinds = three ? ['who', 'doing', 'tail'] : ['who', 'doing'];
+  var tray = el('div', { class: 'tray' });
   var whoC = it.who.map(function (w) { return { kind: 'who', label: w[0], pic: w[1] }; }), doC = it.doing.map(function (v) { return { kind: 'doing', label: v }; });
-  (it.first === 'doing' ? doC.concat(whoC) : whoC.concat(doC)).forEach(function (c) {
-    var n = c.kind === 'who' ? whoCard(c.label, c.pic) : doingCard(c.label);
+  var tailC = (it.tail || []).map(function (x) { return { kind: 'tail', label: x[0], sub: x[1] }; });
+  function cardFor(c) { return c.kind === 'who' ? whoCard(c.label, c.pic) : (c.kind === 'doing' ? doingCard(c.label) : tailCard(c.label, c.sub)); }
+  (it.first === 'doing' ? doC.concat(whoC) : whoC.concat(doC)).concat(tailC).forEach(function (c) {
+    var n = cardFor(c);
     n.addEventListener('click', function () { tapCard(c, n); });
-    cards.push(n); tray.appendChild(n);
+    tray.appendChild(n);
   });
   var okB = btn('Read it with the full stop', 'ok', function () { finish(true); }), helpB = btn('With help', 'warn', function () { finish(false); });
   okB.disabled = helpB.disabled = true;
+  var NEXT = ['Who is it about? The who card goes first.', 'Now the doing card. What did they do?', 'Now the what or where card.'];
   function sentenceText() { return placed.map(function (p) { return p.c.label; }).join(' ') + '.'; }
   function reset(msg) {
     placed.forEach(function (p) { p.n.classList.remove('used'); }); placed = [];
-    fr.who.innerHTML = ''; fr.doing.innerHTML = ''; fr.who.classList.remove('filled'); fr.doing.classList.remove('filled');
+    slots.forEach(function (sl) { sl.innerHTML = ''; sl.classList.remove('filled'); });
     fb.className = 'fb'; fb.textContent = msg;
   }
   function tapCard(c, n) {
     if (stage !== 'build' || n.classList.contains('used')) return;
-    var slot = placed.length === 0 ? fr.who : fr.doing, want = placed.length === 0 ? 'who' : 'doing';
+    var k = placed.length, want = kinds[k];
     if (c.kind !== want) {
-      shake(n); errs.push(placed.length === 0 ? 'Put the doing card first' : 'Put two who cards together');
-      fb.className = 'fb'; fb.textContent = placed.length === 0 ? 'Who is it about? The who card goes first.' : 'Now the doing card. What did they do?'; return;
+      shake(n); errs.push(k === 0 ? 'Put the ' + (c.kind === 'doing' ? 'doing' : 'what or where') + ' card first' : 'Put the cards in the wrong order');
+      fb.className = 'fb'; fb.textContent = NEXT[k]; return;
     }
     n.classList.add('used'); placed.push({ c: c, n: n });
-    slot.appendChild(c.kind === 'who' ? whoCard(c.label, c.pic) : doingCard(c.label)); slot.classList.add('filled');
-    if (placed.length < 2) { fb.className = 'fb'; fb.textContent = 'Now the doing card.'; return; }
-    var pair = placed[0].c.label + '|' + placed[1].c.label;
-    if ((it.bad || []).indexOf(pair) >= 0) {
+    slots[k].appendChild(cardFor(c)); slots[k].classList.add('filled');
+    var labels = placed.map(function (q) { return q.c.label; }), bad = it.bad || [];
+    var badNow = (k === 1 && bad.indexOf(labels[0] + '|' + labels[1]) >= 0) || (k === 2 && (bad.indexOf(labels[1] + '|' + labels[2]) >= 0 || bad.indexOf(labels.join('|')) >= 0));
+    if (badNow) {
       errs.push('Built “' + sentenceText() + '” (does not make sense)');
-      shake(fr.doing); setTimeout(function () { reset('Does “' + placed.map(function (p) { return p.c.label; }).join(' ') + '” make sense? Choose another doing card.'); }, 700);
+      shake(slots[k]); setTimeout(function () { reset('Does “' + labels.join(' ') + '” make sense? Try again.'); }, 700);
       fb.className = 'fb'; fb.textContent = 'Does that make sense?'; return;
     }
+    if (placed.length < kinds.length) { fb.className = 'fb'; fb.textContent = k === 0 ? 'Now the doing card.' : 'Now the what or where card.'; return; }
     stage = 'stop'; fb.className = 'fb'; fb.textContent = 'Touch the full stop.';
   }
   fr.stop.addEventListener('click', function () {
@@ -858,8 +948,8 @@ function buildOne(it, nohelp, done) {
     if (finished) return; finished = true; okB.disabled = helpB.disabled = true;
     var t = sentenceText(), ok = !errs.length && readOk, miss = errs.slice();
     if (!readOk) miss.push('Read “' + t + '” with help with the full stop');
-    fb.className = 'fb ' + (ok ? 'ok' : ''); fb.textContent = ok ? t + ' Subject, verb, full stop.' : t + ' Subject, verb, full stop.';
-    done({ ok: ok, t: t, s: placed[0].c.label, v: placed[1].c.label, miss: miss.join('; ') });
+    fb.className = 'fb ' + (ok ? 'ok' : ''); fb.textContent = t + (three ? ' Subject, verb, ' + placed[2].c.sub + ', full stop.' : ' Subject, verb, full stop.');
+    done({ ok: ok, t: t, s: placed[0].c.label, v: placed[1].c.label, x: three ? placed[2].c.label : '', miss: miss.join('; ') });
   }
   fb.textContent = 'Who is it about? Tap the who card first.';
   var wrap = el('div', { class: 'framewrap' }, [it.scene ? el('div', { class: 'scene' }, [it.scene]) : null, fr.node]);
@@ -1029,6 +1119,7 @@ function summary() {
   function noteText() {
     var all = S.act.misses.join(' ') + ' ' + (S.check.miss || '');
     if (all.indexOf('after the verb') >= 0) return S.st.afterNote || 'chooses a word after the verb (ask "Can you do it? Show me.").';
+    if (all.indexOf('what or where card first') >= 0 || all.indexOf('wrong order') >= 0) return 'puts the cards in the wrong order (point: who, then doing, then what or where, then the full stop).';
     if (all.indexOf('doing card first') >= 0) return 'builds the doing card first (point: who first, then doing, then the full stop).';
     if (all.indexOf('does not make sense') >= 0) return 'chooses a doing card that does not make sense (read it back: does it make sense?).';
     if (all.indexOf('with help with the full stop') >= 0) return 'forgets to say the full stop (tap the table together).';

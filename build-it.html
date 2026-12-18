@@ -11,7 +11,7 @@
   --magenta: #b0126f; --magenta-dark: #8a0d57; --magenta-soft: #fbe6f1;
   --ink: #1f2430; --muted: #646b78; --line: #e7e1ea; --bg: #faf7fb; --card: #ffffff;
   --ok: #23874b; --ok-soft: #dcf3e5; --warn: #c9610f; --warn-soft: #fde8d5;
-  --who: #f6a75c; --doing: #ffd84d; --what: #8fcf7f; --where: #80b6ea; --when: #7fd3c8;
+  --who: #f6a75c; --doing: #ffd84d; --what: #8fcf7f; --where: #80b6ea; --when: #c98a6b;
   --describe: #c6a8ec; --how: #f6a8c9; --joining: #cfcfcf; --stop: #e9e6ec;
 }
 * { box-sizing: border-box; }
@@ -140,6 +140,7 @@ body.sb .gw { padding-bottom: 20px; }
 .scene { position: relative; height: 360px; border-radius: 22px; overflow: hidden; margin: 10px 0 18px; }
 .scene.ocean { background: linear-gradient(#bfe3ff 0%, #e9f6ff 46%, #4aa3d8 46%, #2b7fb8 100%); }
 .scene.monarchy { background: linear-gradient(#c9e6ff 0%, #eef7ff 55%, #8cc66d 55%, #5f9e46 100%); }
+.scene.ctm { background: linear-gradient(#e3ecf3 0%, #f6f9fb 38%, #b8d9a0 38%, #9cc983 52%, #7fb466 52%, #659c4f 68%, #4f8a3d 68%, #3e7330 84%, #2f5e25 84%, #2a5221 100%); }
 .scene.tudor { background: linear-gradient(#cfe6ff 0%, #eef7ff 48%, #cdb68c 48%, #b09868 66%, #5d8fb0 66%, #3f7699 100%); }
 .scene .st { position: absolute; font-size: 48px; transform: translate(-50%, -50%); }
 .scene .st.new { animation: pop .7s ease-out; }
@@ -178,7 +179,7 @@ body.sb .gw { padding-bottom: 20px; }
       <button id="aTest" type="button">Send a test row</button>
     </div>
     <p>Writing ladder step today: <select id="aFs"><option value="auto">Automatic (by week)</option><option value="1">Step 1</option><option value="2">Step 2</option><option value="3">Step 3</option><option value="4">Step 4</option><option value="5">Step 5</option><option value="6">Step 6</option><option value="7">Step 7</option><option value="8">Step 8</option><option value="9">Step 9</option><option value="10">Step 10</option><option value="11">Step 11</option><option value="12">Step 12</option></select></p>
-    <p>Enquiry words: <select id="aEnq"><option value="auto">Automatic (by date)</option><option value="ocean">Ocean Meets Sky</option><option value="monarchy">Monarchy (23 Nov to 4 Dec)</option><option value="tudor">Tudor Bristol (from 7 Dec)</option></select></p>
+    <p>Enquiry words: <select id="aEnq"><option value="auto">Automatic (by date)</option><option value="ocean">Ocean Meets Sky</option><option value="monarchy">Monarchy (23 Nov to 4 Dec)</option><option value="tudor">Tudor Bristol (from 7 Dec)</option><option value="ctm">Cloud Tea Monkeys (from 4 Jan)</option></select></p>
     <div>
       <button id="aHome" type="button">Back to the names</button>
       <button id="aClose" type="button">Close</button>
@@ -197,8 +198,8 @@ body.sb .gw { padding-bottom: 20px; }
 var FORM = {"url": "https://docs.google.com/forms/d/e/1FAIpQLSfd2wpFTiHddxcu52pI0uvcwN118pmC2-yI0fqivDzBekSx3g/formResponse", "fields": {"learner": "entry.1112919729", "session": "entry.226887823", "gap": "entry.1424147765", "activity": "entry.1685389078", "item": "entry.233205300", "first": "entry.107399390", "answer": "entry.562622395", "attempts": "entry.1085294058", "time": "entry.914953259"}};
 var ITEMS_PER_ROUND = 6;
 // Enquiry words by date: Ocean Meets Sky before the first date, then each bank from its Monday (adults can override)
-var ENQUIRY_DATES = [['2026-11-23', 'monarchy'], ['2026-12-07', 'tudor']];
-var ENQ_NAMES = { ocean: 'Ocean Meets Sky', monarchy: 'Monarchy', tudor: 'Tudor Bristol' };
+var ENQUIRY_DATES = [['2026-11-23', 'monarchy'], ['2026-12-07', 'tudor'], ['2027-01-04', 'ctm']];
+var ENQ_NAMES = { ocean: 'Ocean Meets Sky', monarchy: 'Monarchy', tudor: 'Tudor Bristol', ctm: 'Cloud Tea Monkeys' };
 
 /* ---------------- learners (names must match the Sheet) ----------------
    fs: 'auto' puts the learner on the full stops ladder (from 24 Nov 2026). It is an extra round, done first, and
@@ -305,7 +306,7 @@ function enquiry() {
   var t = todayStr(), e = 'ocean'; ENQUIRY_DATES.forEach(function (d) { if (t >= d[0]) e = d[1]; }); return e;
 }
 // the list for today's enquiry
-function byEnq(ocean, monarchy, tudor) { var e = enquiry(); return e === 'tudor' ? tudor : (e === 'monarchy' ? monarchy : ocean); }
+function byEnq(ocean, monarchy, tudor, ctm) { var e = enquiry(); return e === 'ctm' ? (ctm || tudor) : (e === 'tudor' ? tudor : (e === 'monarchy' ? monarchy : ocean)); }
 // lists that mix enquiries: items tagged e: 'tudor' (and so on) are used on their own once there are enough of them
 function fresh(list, min) { var e = enquiry(), own = list.filter(function (x) { return x.e === e; }); return own.length >= (min || 5) ? own : list; }
 var app = document.getElementById('app');
@@ -474,7 +475,8 @@ function showItem() {
 }
 function engineOf(it) { return it.engine; }
 var STICKERS = { ocean: ['⛵', '🐚', '🦀', '🐟', '🐬', '🐙', '🌞', '☁️', '🐳', '🐧', '🦑', '🏝️', '🐠', '🐡'], monarchy: ['👑', '🏰', '🐴', '🚩', '💎', '🎺', '🛡️', '💰', '🕊️', '🌹', '🎉', '⚜️'],
-  tudor: ['⚓', '⛵', '🎭', '🗺️', '🐟', '🌶️', '🍎', '🏰', '🔔', '💰', '🌹', '⚜️', '🍞', '🌾'] };
+  tudor: ['⚓', '⛵', '🎭', '🗺️', '🐟', '🌶️', '🍎', '🏰', '🔔', '💰', '🌹', '⚜️', '🍞', '🌾'],
+  ctm: ['🐒', '🍃', '🌿', '☕', '🍵', '🧺', '⛰️', '🌫️', '☁️', '🌳', '🍌', '🌸', '🐦', '🌄'] };
 function roundDone() {
   var enq = enquiry(), st = pick(STICKERS[enq]); S.stickers.push(st);
   var last = S.ri === S.rounds.length - 1;
@@ -903,7 +905,7 @@ ENG.spell = function (it, done) {
    GENERATORS: make one item for an activity
    ===================================================================== */
 function parseS(s) { return s.split('|').map(function (p) { var i = p.lastIndexOf('/'); return [p.slice(0, i), p.slice(i + 1)]; }); }
-function bank() { return byEnq(OCEAN, MONARCHY, TUDOR).map(parseS); }
+function bank() { return byEnq(OCEAN, MONARCHY, TUDOR, CTM).map(parseS); }
 function sText(parts) { return parts.map(function (p) { return p[0]; }).join(' ') + '.'; }
 function words(parts) { var o = []; parts.forEach(function (p) { p[0].split(' ').forEach(function (w) { o.push(w); }); }); return o; }
 function noRoman(parts) { return !words(parts).some(function (w) { return w.length > 1 && w === w.toUpperCase() && /[A-Z]/.test(w); }); }
@@ -931,14 +933,14 @@ function joinParts(parts) { return parts.map(function (p) { return p[0]; }).join
 function isEarly() { return !!(S && S.learner && S.learner.early); }
 function fsBank(kind) {
   var all;
-  if (isEarly()) all = byEnq(ES_BUILD3, ES_BUILD3_MON, ES_BUILD3_TB).concat(kind === 'action' ? [] : FS_BE_EARLY).map(function (b) { return { parts: b.parts, pic: b.pic, extra: b.extra }; });
+  if (isEarly()) all = byEnq(ES_BUILD3, ES_BUILD3_MON, ES_BUILD3_TB, ES_BUILD3_CTM).concat(kind === 'action' ? [] : byEnq(FS_BE_EARLY, FS_BE_EARLY, FS_BE_EARLY, FS_BE_EARLY_CTM)).map(function (b) { return { parts: b.parts, pic: b.pic, extra: b.extra }; });
   else all = bank().map(function (p) { return { parts: p }; });
   if (!kind) return all;
   return all.filter(function (x) { var be = !!verbKind(x.parts[roleIdx(x.parts, 'doing')][0]); return kind === 'being' ? be : !be; });
 }
 function fsSV() {
-  if (isEarly() || enquiry() === 'ocean') return byEnq(ES_BUILD, ES_BUILD_MON, ES_BUILD_TB).map(function (b) { return { parts: [[b.who, 'who'], [b.doing, 'doing']], extra: [b.wrong, 'doing'], pic: isEarly() ? b.pic : null }; });
-  return byEnq(null, MON_SV, TB_SV).map(function (b) { return { parts: [[b.who, 'who'], [b.doing, 'doing']], extra: [b.wrong, 'doing'] }; });
+  if (isEarly() || enquiry() === 'ocean') return byEnq(ES_BUILD, ES_BUILD_MON, ES_BUILD_TB, ES_BUILD_CTM).map(function (b) { return { parts: [[b.who, 'who'], [b.doing, 'doing']], extra: [b.wrong, 'doing'], pic: isEarly() ? b.pic : null }; });
+  return byEnq(null, MON_SV, TB_SV, CTM_SV).map(function (b) { return { parts: [[b.who, 'who'], [b.doing, 'doing']], extra: [b.wrong, 'doing'] }; });
 }
 function tapItem(s, asks, vq) { return { engine: 'tapRole', label: sText(s.parts), data: { parts: s.parts, pic: s.pic, asks: asks, vq: vq } }; }
 function pickPart(s, role) {
@@ -968,7 +970,8 @@ var GEN = {
     return { engine: 'build', label: sText(s.parts), data: { prompt: s.pic ? 'Look at the picture. Build the sentence. Add a full stop.' : 'Build a subject and verb sentence. Add a full stop.', pic: s.pic, parts: s.parts, extra: [s.extra] } };
   },
   build3: function () {
-    var s = pick(fsBank().filter(function (x) { return x.parts.length === 3 && !x.parts.some(function (p) { return p[1] === 'how'; }); }));
+    // Step 5: who + doing + a what or a where (not a describe or how)
+    var s = pick(fsBank().filter(function (x) { return x.parts.length === 3 && (x.parts[2][1] === 'what' || x.parts[2][1] === 'where'); }));
     return { engine: 'build', label: sText(s.parts), data: { prompt: s.pic ? 'Look at the picture. Build the sentence. Add a full stop.' : 'Build the sentence. Add a full stop.', pic: s.pic, parts: s.parts, extra: s.extra ? [s.extra] : [] } };
   },
   ideaOrNot: function () {
@@ -1068,7 +1071,7 @@ var GEN = {
     return { engine: 'missing', label: sText(parts), data: { words: shown, at: at, answer: removed, options: opts, full: sText(parts) } };
   },
   pickSpell: function (gap) {
-    var w = pick(gap.words), c = CEW[w], frame = pick(enquiry() === 'tudor' && c.tb ? c.tb : c.f);
+    var w = pick(gap.words), c = CEW[w], ek = { tudor: 'tb', ctm: 'ctm' }[enquiry()], frame = pick(ek && c[ek] ? c[ek] : c.f);
     var opts = [{ t: capIfStart(frame, w), ok: true }].concat(c.wrong.map(function (x) { return { t: capIfStart(frame, x), ok: false }; }));
     return { engine: 'choose', label: w + ': ' + frame, data: { prompt: 'Which spelling is right?', frame: frame, fillWord: capIfStart(frame, w), options: opts } };
   },
@@ -1118,7 +1121,7 @@ var GEN = {
       options: [{ t: w.pic, ok: true }].concat(others.map(function (o) { return { t: o.pic, ok: false }; })) } };
   },
   esBuild: function () {
-    var b = pick(byEnq(ES_BUILD, ES_BUILD_MON, ES_BUILD_TB));
+    var b = pick(byEnq(ES_BUILD, ES_BUILD_MON, ES_BUILD_TB, ES_BUILD_CTM));
     return { engine: 'build', label: b.who + ' ' + b.doing + '.', data: { prompt: 'Look at the picture. Build the sentence.', pic: b.pic, parts: [[b.who, 'who'], [b.doing, 'doing']], extra: [[b.wrong, 'doing']] } };
   },
   esSounds: function () {
@@ -1128,7 +1131,7 @@ var GEN = {
     return it;
   },
   esBuild3: function () {
-    var b = pick(byEnq(ES_BUILD3, ES_BUILD3_MON, ES_BUILD3_TB));
+    var b = pick(byEnq(ES_BUILD3, ES_BUILD3_MON, ES_BUILD3_TB, ES_BUILD3_CTM));
     return { engine: 'build', label: b.parts.map(function (p) { return p[0]; }).join(' ') + '.', data: { prompt: 'Look at the picture. Build the sentence.', pic: b.pic, parts: b.parts, extra: [b.extra] } };
   },
   esSpell2: function () {
@@ -1147,7 +1150,7 @@ function graphemeItem(g, options) {
   return { engine: 'choose', label: g.w, data: { prompt: 'Which sounds fill the gap?', pic: g.pic, gblank: [before, after],
     options: options.map(function (o) { return { t: o, ok: o === g.g }; }), fill: g.w } };
 }
-function vocab() { return byEnq(ES_VOCAB, ES_VOCAB_MON, ES_VOCAB_TB); }
+function vocab() { return byEnq(ES_VOCAB, ES_VOCAB_MON, ES_VOCAB_TB, ES_VOCAB_CTM); }
 
 /* =====================================================================
    CONTENT (edit these lists to change what learners practise)
@@ -1268,6 +1271,55 @@ var TB_SV = [
   { who: 'The cook', doing: 'stirred', wrong: 'flew' }, { who: 'The children', doing: 'played', wrong: 'rusted' },
   { who: 'The gulls', doing: 'squawked', wrong: 'read' }, { who: 'The traders', doing: 'shouted', wrong: 'melted' }
 ];
+// Cloud Tea Monkeys (from Mon 4 Jan 2027, Term 3 Weeks 1 and 2). Setting, characters and tea only: nothing from the
+// book's ending (held back until reading session 6 on Thu 14 Jan). Past tense; names only at the start.
+var CTM = [
+  'Tashi/who|lived/doing|near the tea plantation/where',
+  'The pickers/who|picked/doing|the tea leaves/what',
+  'The tea bushes/who|grew/doing|on the steep hills/where',
+  'Tashi/who|carried/doing|a big basket/what|on her back/where',
+  'The mist/who|drifted/doing|over the terraces/where',
+  'The monkeys/who|climbed/doing|up the tall trees/where',
+  'The troop/who|played/doing|happily/how|in the canopy/where',
+  'The Overseer/who|weighed/doing|the baskets/what',
+  'The Overseer/who|was/doing|strict/describe',
+  'The path/who|was/doing|steep and stony/describe',
+  'The leaves/who|were/doing|green and fresh/describe',
+  'Tashi/who|had/doing|a small basket/what',
+  'The pickers/who|worked/doing|hard/how|all day/when',
+  'Tashi/who|walked/doing|slowly/how|up the path/where',
+  'Her mother/who|was/doing|tired/describe',
+  'The sun/who|rose/doing|over the mountains/where',
+  'The tea pickers/who|sang/doing|softly/how|on the hill/where',
+  'The Royal Tea-Taster/who|tasted/doing|the tea/what',
+  'The Royal Tea-Taster/who|was/doing|very important/describe',
+  'Tashi/who|stretched/doing|her arms/what|up high/where',
+  'The monkeys/who|chattered/doing|in the trees/where',
+  'The plantation/who|was/doing|huge/describe',
+  'The baskets/who|were/doing|heavy/describe',
+  'The children/who|watched/doing|the monkeys/what',
+  'The workers/who|dried/doing|the tea leaves/what|in the sun/where',
+  'We/who|tasted/doing|three teas/what|in class/where',
+  'We/who|smelled/doing|the tea leaves/what',
+  'The mountains/who|were/doing|high and cold/describe',
+  'The clouds/who|covered/doing|the tops of the hills/what',
+  'The mother monkey/who|groomed/doing|her baby/what',
+  'The pickers/who|had/doing|baskets on their backs/what',
+  'Tashi/who|sat/doing|under a tree/where',
+  'The Overseer/who|shouted/doing|loudly/how',
+  'The rain/who|fell/doing|on the terraces/where|at night/when',
+  'They/who|picked/doing|two leaves and a bud/what',
+  'She/who|walked/doing|home/where|in the evening/when'
+];
+// Full stops ladder Step 4 (week of 4 Jan): subject + verb sentences with one verb that does not make sense
+var CTM_SV = [
+  { who: 'The monkeys', doing: 'climbed', wrong: 'melted' }, { who: 'The pickers', doing: 'worked', wrong: 'barked' },
+  { who: 'Tashi', doing: 'walked', wrong: 'rusted' }, { who: 'The mist', doing: 'drifted', wrong: 'ate' },
+  { who: 'The tea', doing: 'grew', wrong: 'giggled' }, { who: 'The troop', doing: 'chattered', wrong: 'rusted' },
+  { who: 'The Overseer', doing: 'shouted', wrong: 'hatched' }, { who: 'The leaves', doing: 'dried', wrong: 'sang' },
+  { who: 'The sun', doing: 'rose', wrong: 'swam' }, { who: 'The baby monkey', doing: 'slept', wrong: 'rusted' },
+  { who: 'The kettle', doing: 'boiled', wrong: 'read' }, { who: 'The Royal Tea-Taster', doing: 'sipped', wrong: 'quacked' }
+];
 // Full stops ladder Step 3 for earlier stage learners: being and having verbs with pictures
 var FS_BE_EARLY = [
   { pic: '🤴', parts: [['The king', 'who'], ['is', 'doing'], ['happy', 'describe']] },
@@ -1279,25 +1331,35 @@ var FS_BE_EARLY = [
   { pic: '🍳', parts: [['The cook', 'who'], ['has', 'doing'], ['a pan', 'what']] },
   { pic: '🐶', parts: [['The dog', 'who'], ['has', 'doing'], ['a bone', 'what']] }
 ];
+var FS_BE_EARLY_CTM = [
+  { pic: '🐒', parts: [['The monkey', 'who'], ['is', 'doing'], ['small', 'describe']] },
+  { pic: '🍵', parts: [['The tea', 'who'], ['is', 'doing'], ['hot', 'describe']] },
+  { pic: '⛰️', parts: [['The hill', 'who'], ['is', 'doing'], ['steep', 'describe']] },
+  { pic: '🧺', parts: [['The basket', 'who'], ['is', 'doing'], ['big', 'describe']] },
+  { pic: '🍃', parts: [['The leaf', 'who'], ['is', 'doing'], ['green', 'describe']] },
+  { pic: '👧🧺', parts: [['Tashi', 'who'], ['has', 'doing'], ['a basket', 'what']] },
+  { pic: '🐒🍌', parts: [['The monkey', 'who'], ['has', 'doing'], ['a banana', 'what']] },
+  { pic: '☕', parts: [['The man', 'who'], ['has', 'doing'], ['a cup', 'what']] }
+];
 // Common exception words: wrong spellings to choose from and sentences (___ = the word)
 var CEW = {
-  after: { wrong: ['aftr', 'arfter'], f: ['Finn went home ___ tea.', 'The sky turned pink ___ the sun set.', 'The crowd cheered ___ the king spoke.'], tb: ['The ship came home ___ a long trip.', 'The farmers rested ___ the harvest.'] },
-  said: { wrong: ['sed', 'sayd'], f: ['"Look at the sea," ___ Grandad.', '"Hello," ___ the queen.'], tb: ['"Welcome to Bristol," ___ the mayor.', '"Fresh fish!" ___ the trader.'] },
-  was: { wrong: ['wos', 'woz'], f: ['The sea ___ calm.', 'The crown ___ heavy.'], tb: ['The quay ___ busy.', 'Bristol ___ a rich city.'] },
-  were: { wrong: ['wer', 'whir'], f: ['The waves ___ big.', 'The streets ___ muddy.'], tb: ['The barrels ___ heavy.', 'The streets ___ narrow.'] },
-  they: { wrong: ['thay', 'thae'], f: ['The gulls called as ___ flew.', 'The people cheered when ___ saw the queen.'], tb: ['The sailors sang as ___ worked.', 'The actors bowed when ___ finished.'] },
-  could: { wrong: ['cud', 'cood'], f: ['Finn ___ see the lighthouse.', 'The king ___ make the laws.'], tb: ['The merchant ___ smell the spices.', 'Joan ___ see the ship.'] },
-  there: { wrong: ['ther', 'thair'], f: ['___ was a crab on the rock.', '___ was a feast in the palace.'], tb: ['___ were ships on the river.', '___ was a knot garden at the Red Lodge.'] },
-  because: { wrong: ['becos', 'becuz'], f: ['Finn smiled ___ he found a shell.', 'The people cheered ___ the queen was coming.'], tb: ['Bristol was rich ___ of its ships.', 'The crowd clapped ___ the play was funny.'] },
-  water: { wrong: ['worter', 'wotter'], f: ['The ___ was cold.', 'The ship sailed across the ___.'], tb: ['Nell carried ___ from the well.', 'The ship floated on the ___.'] },
-  would: { wrong: ['wud', 'wuld'], f: ['Grandad said it ___ be sunny.', 'The queen said she ___ visit Bristol.'], tb: ['The merchant said his ship ___ come home soon.', 'Joan said she ___ help with the harvest.'] },
-  should: { wrong: ['shud', 'shoud'], f: ['"You ___ wear a hat," said Grandad.', '"We ___ paint the gates," said the workers.'], tb: ['"We ___ sand the streets," said the mayor.', '"You ___ learn your lines," said the actor.'] },
-  have: { wrong: ['hav', 'haf'], f: ['We ___ a little boat.', 'Kings and queens ___ crowns.'], tb: ['"We ___ silk and spices," said the merchant.', '"I ___ three ships," said the merchant.'] },
-  are: { wrong: ['ar', 'aar'], f: ['The shells ___ pretty.', 'The jewels ___ shiny.'], tb: ['"These spices ___ precious," said the trader.', 'The barrels ___ full of wine.'] },
-  one: { wrong: ['wun', 'won'], f: ['Finn found ___ shell.', 'The king had ___ gold crown.'], tb: ['The merchant had ___ big ship.', 'Ned had ___ line in the play.'] },
-  what: { wrong: ['wot', 'whot'], f: ['"___ is that?" asked Finn.', '"___ a big palace!" said the boy.'], tb: ['"___ is in the barrel?" asked Joan.', '"___ a big ship!" said Ned.'] },
-  know: { wrong: ['no', 'noe'], f: ['"I ___ where the crabs hide," said Finn.', '"I ___ the queen is coming," said the girl.'], tb: ['"I ___ the ship is coming," said Joan.', '"I ___ all my lines," said Ned.'] },
-  when: { wrong: ['wen', 'whne'], f: ['Finn ran home ___ it got dark.', 'The crowd cheered ___ the queen arrived.'], tb: ['The bells rang ___ the queen came.', 'The crowd cheered ___ the ship came home.'] }
+  after: { wrong: ['aftr', 'arfter'], f: ['Finn went home ___ tea.', 'The sky turned pink ___ the sun set.', 'The crowd cheered ___ the king spoke.'], tb: ['The ship came home ___ a long trip.', 'The farmers rested ___ the harvest.'], ctm: ["Tashi went home ___ work.", "The mist cleared ___ the sun rose."] },
+  said: { wrong: ['sed', 'sayd'], f: ['"Look at the sea," ___ Grandad.', '"Hello," ___ the queen.'], tb: ['"Welcome to Bristol," ___ the mayor.', '"Fresh fish!" ___ the trader.'], ctm: ["\"I will go to work,\" ___ Tashi.", "\"Pick faster,\" ___ the Overseer."] },
+  was: { wrong: ['wos', 'woz'], f: ['The sea ___ calm.', 'The crown ___ heavy.'], tb: ['The quay ___ busy.', 'Bristol ___ a rich city.'], ctm: ["The path ___ steep.", "The basket ___ heavy."] },
+  were: { wrong: ['wer', 'whir'], f: ['The waves ___ big.', 'The streets ___ muddy.'], tb: ['The barrels ___ heavy.', 'The streets ___ narrow.'], ctm: ["The leaves ___ green.", "The hills ___ covered in mist."] },
+  they: { wrong: ['thay', 'thae'], f: ['The gulls called as ___ flew.', 'The people cheered when ___ saw the queen.'], tb: ['The sailors sang as ___ worked.', 'The actors bowed when ___ finished.'], ctm: ["The monkeys chattered as ___ climbed.", "The pickers sang while ___ worked."] },
+  could: { wrong: ['cud', 'cood'], f: ['Finn ___ see the lighthouse.', 'The king ___ make the laws.'], tb: ['The merchant ___ smell the spices.', 'Joan ___ see the ship.'], ctm: ["Tashi ___ see the mountains.", "The monkeys ___ climb very high."] },
+  there: { wrong: ['ther', 'thair'], f: ['___ was a crab on the rock.', '___ was a feast in the palace.'], tb: ['___ were ships on the river.', '___ was a knot garden at the Red Lodge.'], ctm: ["___ were monkeys in the trees.", "___ was mist on the hills."] },
+  because: { wrong: ['becos', 'becuz'], f: ['Finn smiled ___ he found a shell.', 'The people cheered ___ the queen was coming.'], tb: ['Bristol was rich ___ of its ships.', 'The crowd clapped ___ the play was funny.'], ctm: ["Tashi went to work ___ her mother was tired.", "The pickers were tired ___ the hills were steep."] },
+  water: { wrong: ['worter', 'wotter'], f: ['The ___ was cold.', 'The ship sailed across the ___.'], tb: ['Nell carried ___ from the well.', 'The ship floated on the ___.'], ctm: ["Tashi drank cold ___.", "We poured hot ___ on the tea leaves."] },
+  would: { wrong: ['wud', 'wuld'], f: ['Grandad said it ___ be sunny.', 'The queen said she ___ visit Bristol.'], tb: ['The merchant said his ship ___ come home soon.', 'Joan said she ___ help with the harvest.'], ctm: ["Tashi said she ___ fill the basket.", "Mother said the Royal Tea-Taster ___ come soon."] },
+  should: { wrong: ['shud', 'shoud'], f: ['"You ___ wear a hat," said Grandad.', '"We ___ paint the gates," said the workers.'], tb: ['"We ___ sand the streets," said the mayor.', '"You ___ learn your lines," said the actor.'], ctm: ["\"You ___ rest,\" said Tashi.", "\"We ___ pick the top leaves,\" said the pickers."] },
+  have: { wrong: ['hav', 'haf'], f: ['We ___ a little boat.', 'Kings and queens ___ crowns.'], tb: ['"We ___ silk and spices," said the merchant.', '"I ___ three ships," said the merchant.'], ctm: ["\"I ___ a big basket,\" said Tashi.", "\"We ___ three teas to taste,\" said the teacher."] },
+  are: { wrong: ['ar', 'aar'], f: ['The shells ___ pretty.', 'The jewels ___ shiny.'], tb: ['"These spices ___ precious," said the trader.', 'The barrels ___ full of wine.'], ctm: ["The tea bushes ___ green.", "The monkeys ___ in the trees."] },
+  one: { wrong: ['wun', 'won'], f: ['Finn found ___ shell.', 'The king had ___ gold crown.'], tb: ['The merchant had ___ big ship.', 'Ned had ___ line in the play.'], ctm: ["Tashi had ___ basket.", "The monkey picked ___ leaf."] },
+  what: { wrong: ['wot', 'whot'], f: ['"___ is that?" asked Finn.', '"___ a big palace!" said the boy.'], tb: ['"___ is in the barrel?" asked Joan.', '"___ a big ship!" said Ned.'], ctm: ["\"___ is in the basket?\" asked Tashi.", "\"___ a steep hill!\" said Tashi."] },
+  know: { wrong: ['no', 'noe'], f: ['"I ___ where the crabs hide," said Finn.', '"I ___ the queen is coming," said the girl.'], tb: ['"I ___ the ship is coming," said Joan.', '"I ___ all my lines," said Ned.'], ctm: ["\"I ___ where the monkeys live,\" said Tashi.", "\"I ___ how to pick tea,\" said Tashi."] },
+  when: { wrong: ['wen', 'whne'], f: ['Finn ran home ___ it got dark.', 'The crowd cheered ___ the queen arrived.'], tb: ['The bells rang ___ the queen came.', 'The crowd cheered ___ the ship came home.'], ctm: ["The monkeys came ___ Tashi called.", "The pickers stopped ___ it got dark."] }
 };
 var OR_UR_ER = [
   { pic: '🏄', w: 'surf', g: 'ur' }, { pic: '🌽', w: 'corn', g: 'or' }, { pic: '🍴', w: 'fork', g: 'or' },
@@ -1340,7 +1402,28 @@ var ED = [
   { root: 'fish', f: 'The men ___ for salmon in the river.', e: 'tudor' }, { root: 'watch', f: 'The queen ___ the boats on the river.', e: 'tudor' },
   { root: 'count', f: 'The merchant ___ his silver coins.', e: 'tudor' }, { root: 'load', f: 'The sailors ___ the cloth onto the ship.', e: 'tudor' },
   { root: 'plant', f: 'The gardener ___ herbs in the knot garden.', e: 'tudor' }, { root: 'sail', f: 'John Cabot ___ away from Bristol.', e: 'tudor' },
-  { root: 'gather', f: 'The farmers ___ the harvest.', e: 'tudor' }, { root: 'clean', f: 'The workers ___ the city gates.', e: 'tudor' }
+  { root: 'gather', f: 'The farmers ___ the harvest.', e: 'tudor' }, { root: 'clean', f: 'The workers ___ the city gates.', e: 'tudor' },
+  // Cloud Tea Monkeys (e: 'ctm' = used on their own from 4 Jan)
+  { root: 'pick', f: 'Tashi ___ the tea leaves.', e: 'ctm' },
+  { root: 'climb', f: 'The monkeys ___ up the tall trees.', e: 'ctm' },
+  { root: 'pack', f: 'The workers ___ the tea into boxes.', e: 'ctm' },
+  { root: 'wash', f: 'Tashi ___ her face in the stream.', e: 'ctm' },
+  { root: 'stretch', f: 'Tashi ___ up to reach the leaves.', e: 'ctm' },
+  { root: 'reach', f: 'Tashi ___ for the highest leaves.', e: 'ctm' },
+  { root: 'push', f: 'Tashi ___ through the tall bushes.', e: 'ctm' },
+  { root: 'look', f: 'The Overseer ___ into the baskets.', e: 'ctm' },
+  { root: 'laugh', f: 'The pickers ___ at the funny monkeys.', e: 'ctm' },
+  { root: 'jump', f: 'The monkey ___ onto the branch.', e: 'ctm' },
+  { root: 'walk', f: 'Tashi ___ up the steep path.', e: 'ctm' },
+  { root: 'watch', f: 'The troop ___ Tashi from the trees.', e: 'ctm' },
+  { root: 'help', f: 'Tashi ___ her mother.', e: 'ctm' },
+  { root: 'sniff', f: 'We ___ the tea leaves in class.', e: 'ctm' },
+  { root: 'mix', f: 'The cook ___ milk into the tea.', e: 'ctm' },
+  { root: 'fill', f: 'The pickers ___ their baskets.', e: 'ctm' },
+  { root: 'work', f: 'The pickers ___ all day.', e: 'ctm' },
+  { root: 'rest', f: 'Mother ___ in bed.', e: 'ctm' },
+  { root: 'wait', f: 'Tashi ___ for the Overseer.', e: 'ctm' },
+  { root: 'shout', f: 'The Overseer ___ at the pickers.', e: 'ctm' }
 ];
 // Past tense: the sentence happened in the past; a = right word, w = wrong choices (present tense or made-up past)
 var TENSE = [
@@ -1381,7 +1464,23 @@ var TENSE = [
   { f: 'The bells ___ when the queen arrived.', a: 'rang', w: ['ring', 'ringed'], e: 'tudor' },
   { f: 'The poor ___ for help at the almshouse.', a: 'asked', w: ['ask', 'asking'], e: 'tudor' },
   { f: 'The traders ___ in the busy market.', a: 'shouted', w: ['shout', 'shouting'], e: 'tudor' },
-  { f: 'The fishermen ___ salmon in the river.', a: 'caught', w: ['catch', 'catched'], e: 'tudor' }
+  { f: 'The fishermen ___ salmon in the river.', a: 'caught', w: ['catch', 'catched'], e: 'tudor' },
+  // Cloud Tea Monkeys (e: 'ctm' = used on their own from 4 Jan)
+  { f: 'Tashi ___ up the steep path.', a: 'went', w: ['goes', 'goed'], e: 'ctm' },
+  { f: 'The monkeys ___ to the top of the trees.', a: 'climbed', w: ['climb', 'climbing'], e: 'ctm' },
+  { f: "Tashi ___ her mother's basket.", a: 'took', w: ['takes', 'taked'], e: 'ctm' },
+  { f: 'The pickers ___ on the terraces.', a: 'stood', w: ['stand', 'standed'], e: 'ctm' },
+  { f: 'The Royal Tea-Taster ___ the tea.', a: 'drank', w: ['drinks', 'drinked'], e: 'ctm' },
+  { f: 'We ___ three different teas in class.', a: 'tried', w: ['try', 'tryed'], e: 'ctm' },
+  { f: 'The sun ___ over the mountains.', a: 'rose', w: ['rises', 'rised'], e: 'ctm' },
+  { f: 'The mist ___ the hills.', a: 'hid', w: ['hides', 'hided'], e: 'ctm' },
+  { f: 'Tashi ___ the monkeys in the trees.', a: 'saw', w: ['sees', 'seed'], e: 'ctm' },
+  { f: 'The pickers ___ songs as they worked.', a: 'sang', w: ['sings', 'singed'], e: 'ctm' },
+  { f: 'The Overseer ___ the baskets.', a: 'weighed', w: ['weigh', 'weighing'], e: 'ctm' },
+  { f: 'The monkeys ___ through the branches.', a: 'swung', w: ['swings', 'swinged'], e: 'ctm' },
+  { f: 'Tashi ___ under a tree.', a: 'sat', w: ['sits', 'sitted'], e: 'ctm' },
+  { f: 'The workers ___ the leaves in the sun.', a: 'dried', w: ['dry', 'dryed'], e: 'ctm' },
+  { f: 'The Royal Tea-Taster ___ to the plantation.', a: 'came', w: ['comes', 'comed'], e: 'ctm' }
 ];
 var CONTRACTIONS = [
   { c: "didn't", w: ['didnt', "did'nt"], f: 'Finn ___ want to go home.' },
@@ -1397,7 +1496,14 @@ var CONTRACTIONS = [
   { c: "I'm", w: ['Im', "I'am"], f: '"___ the mayor of Bristol," he said.', e: 'tudor' },
   { c: "wasn't", w: ['wasnt', "was'nt"], f: 'The river ___ deep today.', e: 'tudor' },
   { c: "couldn't", w: ['couldnt', "could'nt"], f: 'Joan ___ see the ship.', e: 'tudor' },
-  { c: "isn't", w: ['isnt', "is'nt"], f: 'The silk ___ cheap.', e: 'tudor' }
+  { c: "isn't", w: ['isnt', "is'nt"], f: 'The silk ___ cheap.', e: 'tudor' },
+  { c: "didn't", w: ['didnt', "did'nt"], f: 'Tashi ___ give up.', e: 'ctm' },
+  { c: "can't", w: ['cant', "ca'nt"], f: '"I ___ reach the leaves," said Tashi.', e: 'ctm' },
+  { c: "don't", w: ['dont', "do'nt"], f: '"___ worry, Mother," said Tashi.', e: 'ctm' },
+  { c: "I'm", w: ['Im', "I'am"], f: '"___ going to work," said Tashi.', e: 'ctm' },
+  { c: "wasn't", w: ['wasnt', "was'nt"], f: 'The basket ___ full.', e: 'ctm' },
+  { c: "couldn't", w: ['couldnt', "could'nt"], f: 'Tashi ___ reach the top leaves.', e: 'ctm' },
+  { c: "isn't", w: ['isnt', "is'nt"], f: '"This basket ___ light," said Tashi.', e: 'ctm' }
 ];
 // Earlier stage learner: words with graphemes ('-' between graphemes, a_e for split digraphs)
 var ES_VOCAB = [
@@ -1421,6 +1527,13 @@ var ES_VOCAB_TB = [
   { w: 'bread', g: 'b-r-ea-d', pic: '🍞' }, { w: 'cheese', g: 'ch-ee-se', pic: '🧀' }, { w: 'queen', g: 'qu-ee-n', pic: '👸' },
   { w: 'wheat', g: 'wh-ea-t', pic: '🌾' }, { w: 'church', g: 'ch-ur-ch', pic: '⛪' },
   { w: 'mask', g: 'm-a-s-k', pic: '🎭' }, { w: 'herb', g: 'h-er-b', pic: '🌿' }, { w: 'pot', g: 'p-o-t', pic: '🍲' }
+];
+var ES_VOCAB_CTM = [
+  { w: 'monkey', g: 'm-o-n-k-ey', pic: '🐒' }, { w: 'tea', g: 't-ea', pic: '🍵' }, { w: 'leaf', g: 'l-ea-f', pic: '🍃' },
+  { w: 'cup', g: 'c-u-p', pic: '☕' }, { w: 'hill', g: 'h-i-ll', pic: '⛰️' }, { w: 'tree', g: 't-r-ee', pic: '🌳' },
+  { w: 'sun', g: 's-u-n', pic: '☀️' }, { w: 'rain', g: 'r-ai-n', pic: '🌧️' }, { w: 'basket', g: 'b-a-s-k-e-t', pic: '🧺' },
+  { w: 'girl', g: 'g-ir-l', pic: '👧' }, { w: 'bird', g: 'b-ir-d', pic: '🐦' }, { w: 'nut', g: 'n-u-t', pic: '🥜' },
+  { w: 'banana', g: 'b-a-n-a-n-a', pic: '🍌' }, { w: 'cloud', g: 'c-l-ou-d', pic: '☁️' }
 ];
 // Earlier stage step up (from 23 Nov 2026). Sounds from the ULS assessment gaps; each family is the set of choices shown.
 var ES_FAM = { a: ['ai', 'oa', 'ar'], u: ['ur', 'er', 'or'], e: ['ear', 'ure', 'air'] };
@@ -1481,6 +1594,20 @@ var ES_BUILD3_TB = [
   { pic: '🍞', parts: [['Meg', 'who'], ['eats', 'doing'], ['brown bread', 'what']], extra: ['a red car', 'what'] },
   { pic: '🌳', parts: [['The children', 'who'], ['play', 'doing'], ['in the garden', 'where']], extra: ['under the sea', 'where'] }
 ];
+// Cloud Tea Monkeys picture sentences (from 4 Jan): ar, ur and er and adjacent consonants kept in (Monkey's 4 Dec data)
+var ES_BUILD3_CTM = [
+  { pic: '🐒', parts: [['The monkey', 'who'], ['climbs', 'doing'], ['up the tree', 'where']], extra: ['up the sea', 'where'] },
+  { pic: '🍃', parts: [['The girl', 'who'], ['picks', 'doing'], ['green leaves', 'what']], extra: ['the stars', 'what'] },
+  { pic: '🧺', parts: [['Tashi', 'who'], ['carries', 'doing'], ['the basket', 'what']], extra: ['flies', 'doing'] },
+  { pic: '🌫️', parts: [['The mist', 'who'], ['drifts', 'doing'], ['over the hill', 'where']], extra: ['under the sea', 'where'] },
+  { pic: '☕', parts: [['The man', 'who'], ['sips', 'doing'], ['hot tea', 'what']], extra: ['a red car', 'what'] },
+  { pic: '🌳', parts: [['The monkeys', 'who'], ['swing', 'doing'], ['from the branches', 'where']], extra: ['swim', 'doing'] },
+  { pic: '☀️', parts: [['The sun', 'who'], ['shines', 'doing'], ['on the farm', 'where']], extra: ['on the moon', 'where'] },
+  { pic: '🐒', parts: [['The monkey', 'who'], ['grabs', 'doing'], ['a twig', 'what']], extra: ['a fork', 'what'] },
+  { pic: '🛏️', parts: [['Mum', 'who'], ['rests', 'doing'], ['in bed', 'where']], extra: ['in the sea', 'where'] },
+  { pic: '🌧️', parts: [['The rain', 'who'], ['falls', 'doing'], ['on the tea', 'where']], extra: ['jumps', 'doing'] },
+  { pic: '🍂', parts: [['The workers', 'who'], ['turn', 'doing'], ['the leaves', 'what']], extra: ['the cars', 'what'] }
+];
 var ES_BUILD = [
   { pic: '🐟', who: 'The fish', doing: 'swims', wrong: 'sleeps' }, { pic: '🦀', who: 'The crab', doing: 'digs', wrong: 'sings' },
   { pic: '🐦', who: 'The bird', doing: 'flies', wrong: 'swims' }, { pic: '☀️', who: 'The sun', doing: 'shines', wrong: 'runs' },
@@ -1500,6 +1627,14 @@ var ES_BUILD_TB = [
   { pic: '🐴', who: 'The horse', doing: 'trots', wrong: 'swims' }, { pic: '🌾', who: 'The farmer', doing: 'digs', wrong: 'flies' },
   { pic: '👸', who: 'The queen', doing: 'waves', wrong: 'barks' }, { pic: '💰', who: 'The merchant', doing: 'counts', wrong: 'quacks' },
   { pic: '👏', who: 'The crowd', doing: 'claps', wrong: 'swims' }, { pic: '🐦', who: 'The gull', doing: 'calls', wrong: 'reads' }
+];
+
+var ES_BUILD_CTM = [
+  { pic: '🐒', who: 'The monkey', doing: 'climbs', wrong: 'swims' }, { pic: '🍃', who: 'The girl', doing: 'picks', wrong: 'barks' },
+  { pic: '🌧️', who: 'The rain', doing: 'falls', wrong: 'sings' }, { pic: '🌱', who: 'The tea', doing: 'grows', wrong: 'runs' },
+  { pic: '🌫️', who: 'The mist', doing: 'drifts', wrong: 'eats' }, { pic: '☕', who: 'The man', doing: 'sips', wrong: 'flies' },
+  { pic: '☀️', who: 'The sun', doing: 'shines', wrong: 'sleeps' }, { pic: '🐦', who: 'The bird', doing: 'sings', wrong: 'digs' },
+  { pic: '🐒🐒', who: 'The troop', doing: 'plays', wrong: 'reads' }, { pic: '🛏️', who: 'Mum', doing: 'rests', wrong: 'flies' }
 ];
 
 /* ---------------- adults panel (press and hold the title) ---------------- */
